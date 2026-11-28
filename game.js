@@ -2289,7 +2289,7 @@ function handlePartyDefeat() {
 }
 
 function handleBattleVictory() {
-  const expGain = currentBattle.type === 'GYM' ? 85 : 30;
+  const expGain = currentBattle.type === 'GYM' ? 300 : 100;
   const levelUps = [];
 
   currentBattle.activeSlotIndices.forEach(pIdx => {
@@ -2299,7 +2299,7 @@ function handleBattleVictory() {
     while (member.exp >= member.maxExp) {
       member.level++;
       member.exp -= member.maxExp;
-      member.maxExp = Math.floor(member.maxExp * 1.28);
+      member.maxExp = Math.floor(member.maxExp * 1.15);
       member.maxHp += 22;
       member.hp = member.maxHp;
       if (member.isAme) { member.baseAtk += 5; member.baseDef += 4; }
