@@ -1,1 +1,0 @@
-# shinto-va-than-dao
