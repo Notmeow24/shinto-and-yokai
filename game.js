@@ -12,7 +12,6 @@ async function autoSyncLatestBuild() {
       localStorage.setItem('shintoQuestBuildStamp', serverStamp);
       if (!sessionStorage.getItem('shintoAutoReloaded')) {
         sessionStorage.setItem('shintoAutoReloaded', '1');
-        // Ép trình duyệt tải bản mới đè lên cache cũ trước khi reload
         await Promise.allSettled([
           fetch('game.js', { cache: 'reload' }),
           fetch('data.js', { cache: 'reload' }),
@@ -24,7 +23,7 @@ async function autoSyncLatestBuild() {
     }
     localStorage.setItem('shintoQuestBuildStamp', serverStamp);
   } catch (err) {
-    // Bỏ qua nếu mở trực tiếp file offline (file://)
+    // Bỏ qua khi chạy offline (file://)
   }
 }
 autoSyncLatestBuild();
@@ -34,8 +33,9 @@ const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 const TILE_SIZE = 32;
-const VIEW_COLS = 15;
-const VIEW_ROWS = 11;
+let VIEW_COLS = 15;
+let VIEW_ROWS = 11;
+let hoveredTile = null;
 const SAVE_STORAGE_KEY = 'shintoQuestSave_v1';
 const GAME_COMPLETED_KEY = 'shintoQuestCompleted';
 
@@ -416,6 +416,7 @@ const SHRINE_INTERIORS = {
     floorColor: '#FEF3C7',
     carpetColor: '#F59E0B',
     wallColor: '#78350F',
+    envDesc: 'Hương lúa chín vàng và linh khí hồ ly lan tỏa khắp điện thờ, giúp Inari hồi phục sinh lực mỗi lượt.',
     map: baseInteriorGrid
   },
   SHRINE_UZUME: {
@@ -424,6 +425,7 @@ const SHRINE_INTERIORS = {
     floorColor: '#FCE7F3',
     carpetColor: '#EC4899',
     wallColor: '#831843',
+    envDesc: 'Tiếng trống Kagura và điệu múa lễ hội khuấy động vũ đài, khiến Uzume càng đánh càng nhanh và khó trúng đòn.',
     map: baseInteriorGrid
   },
   SHRINE_TSUKUYOMI: {
@@ -432,6 +434,7 @@ const SHRINE_INTERIORS = {
     floorColor: '#EDE9FE',
     carpetColor: '#7C3AED',
     wallColor: '#311042',
+    envDesc: 'Ánh trăng bạc tĩnh mịch bao trùm điện thờ, làm giảm 30% hiệu quả hồi máu và hạn chế đòn phi nguyên tố.',
     map: baseInteriorGrid
   },
   SHRINE_SUSANOO: {
@@ -440,6 +443,7 @@ const SHRINE_INTERIORS = {
     floorColor: '#DBEAFE',
     carpetColor: '#2563EB',
     wallColor: '#1E3A8A',
+    envDesc: 'Sấm chớp và cuồng phong gầm rú dữ dội, cường hóa chiêu Lôi/Phong và tiếp sức thêm 20% cho chiêu hệ Thủy của Ame.',
     map: baseInteriorGrid
   },
   SHRINE_AMATERASU: {
@@ -448,6 +452,7 @@ const SHRINE_INTERIORS = {
     floorColor: '#FEE2E2',
     carpetColor: '#DC2626',
     wallColor: '#7F1D1D',
+    envDesc: 'Hào quang Thái Dương rực rỡ soi chiếu toàn thánh điện, làm bốc hơi 50% sát thương hệ Thủy và bảo hộ Nữ Thần.',
     map: baseInteriorGrid
   }
 };
@@ -456,29 +461,39 @@ function getSpiritRegionInfo(x, y) {
   if (x < 12 && y >= 10) {
     return {
       name: 'Vùng Đền Inari (Tây Nam)',
+      envDesc: 'Cánh đồng lúa vàng và hàng cổng Torii đỏ rực quanh đền Inari.',
+      specialtyText: 'Kitsune, Bake-danuki',
       weights: { kitsune: 5, tanuki: 4, zashiki_warashi: 1, nekomata: 1 }
     };
   }
   if (x >= 16 && y < 10) {
     return {
       name: 'Vùng Đài Uzume (Đông Bắc)',
+      envDesc: 'Khu rừng đèn lồng lễ hội rộn ràng tiếng nhạc quanh vũ đài Uzume.',
+      specialtyText: 'Zashiki-warashi, Nekomata',
       weights: { zashiki_warashi: 5, tanuki: 3, nekomata: 2, kitsune: 1 }
     };
   }
   if (x < 12 && y < 10) {
     return {
       name: 'Vùng Nguyệt Điện (Tây Bắc)',
+      envDesc: 'Thung lũng sương mù tĩnh lặng dưới ánh trăng bạc của Nguyệt Điện.',
+      specialtyText: 'Rokurokubi, Kuchisake-onna',
       weights: { rokurokubi: 5, kuchisake_onna: 4, nekomata: 2 }
     };
   }
   if (x >= 16 && y >= 10) {
     return {
       name: 'Vùng Đỉnh Bão Tố (Đông Nam)',
+      envDesc: 'Vùng núi đá hiểm trở nơi sấm sét giáng xuống quanh đền Susanoo.',
+      specialtyText: 'Oni, Karasu-tengu',
       weights: { oni: 5, tengu: 4, rokurokubi: 1 }
     };
   }
   return {
     name: 'Trung Tâm Thánh Vực',
+    envDesc: 'Giao lộ linh khí kết nối năm ngôi đền lớn của Linh Giới.',
+    specialtyText: 'Kappa, Yuki-onna, Kodama',
     weights: { kappa: 4, yuki_onna: 4, kodama: 3, kitsune: 1 }
   };
 }
@@ -657,7 +672,7 @@ function getInitialBag() {
       type: 'phone',
       count: 1,
       hasYokaidex: false,
-      desc: 'Chiếc smartphone bạn mang theo từ Nhân Giới. Hiện không có sóng.'
+      desc: 'Chiếc smartphone bạn mang theo từ Nhân Giới. Mở để xem Nhiệm Vụ, Bản Đồ & Yōkaidex.'
     }
   ];
 }
@@ -757,11 +772,9 @@ function saveGame() {
 }
 
 function migrateSaveData(data) {
-  // 1. Bổ sung các cờ vùng sự kiện mới nếu bản save cũ chưa có
   const defaultZones = { inari: false, susanoo: false, amaterasu: false };
   data.triggeredZones = { ...defaultZones, ...(data.triggeredZones || {}) };
 
-  // 2. Đồng bộ đội hình: giữ nguyên Cấp/HP/Thần Ấn của người chơi, nhưng cập nhật bộ chiêu gốc mới nhất
   const freshAme = createAmeData();
   data.player.party = (data.player.party || []).map(member => {
     if (member.isAme) {
@@ -769,9 +782,8 @@ function migrateSaveData(data) {
       member.equippedIds = Array.isArray(member.equippedIds) ? member.equippedIds : [];
       return attachAmeMethods(member);
     }
-    // Cập nhật mô tả/hiệu ứng chiêu thức mới từ data.js cho Yokai đã bắt (nếu có)
-    if (typeof SHINTO_ENTITIES !== 'undefined') {
-      const template = SHINTO_ENTITIES.find(e => e.id === member.id);
+    if (typeof shintoEntities !== 'undefined') {
+      const template = shintoEntities.find(e => e.id === member.id);
       if (template && Array.isArray(template.moves)) {
         member.moves = template.moves;
       }
@@ -779,7 +791,6 @@ function migrateSaveData(data) {
     return member;
   });
 
-  // 3. Đảm bảo túi đồ có đủ vật phẩm mặc định và mở khóa Yōkaidex nếu đã gặp Ame
   if (!Array.isArray(data.player.bag) || data.player.bag.length === 0) {
     data.player.bag = getInitialBag();
   }
@@ -798,7 +809,6 @@ function loadGame() {
 
   try {
     const data = migrateSaveData(JSON.parse(raw));
-
     currentRealm = data.currentRealm || 'REAL';
     player.x = data.player.x;
     player.y = data.player.y;
@@ -825,7 +835,6 @@ function loadGame() {
       document.getElementById('quest-hint').textContent = data.questHint;
     }
 
-    // Lưu ngược lại bản đã nâng cấp vào localStorage
     localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(data));
 
     document.getElementById('title-screen').classList.add('hidden');
@@ -833,7 +842,7 @@ function loadGame() {
     gameState = 'EXPLORE';
     updateHUD();
     drawGame();
-    queueDialogues([{ speaker: 'Hệ Thống Lưu Trữ', text: `📂 Đã tải lại bản lưu (${data.savedAt}) và đồng bộ các tính năng mới nhất!` }]);
+    queueDialogues([{ speaker: 'Hệ Thống Lưu Trữ', text: `📂 Đã tải lại bản lưu (${data.savedAt}). Chào mừng bạn và Ame quay trở lại!` }]);
   } catch (err) {
     console.error('Lỗi tải save:', err);
     alert('Dữ liệu bản lưu bị hỏng, vui lòng bắt đầu chơi mới!');
@@ -870,8 +879,31 @@ function updateHUD() {
 }
 
 // ==========================================
-// 8. VẼ BẢN ĐỒ NGOẠI CẢNH & NỘI THẤT ĐỀN THỜ
+// 8. VẼ BẢN ĐỒ FULL SCREEN MOBILE & TỐI ƯU CẢM ỨNG
 // ==========================================
+function syncViewportCanvasSize() {
+  const frame = document.getElementById('game-frame');
+  if (!frame) return;
+  const rect = frame.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+
+  if (window.innerWidth < 768) {
+    VIEW_COLS = Math.max(9, Math.round(rect.width / TILE_SIZE));
+    VIEW_ROWS = Math.max(11, Math.round(rect.height / TILE_SIZE));
+  } else {
+    VIEW_COLS = 15;
+    VIEW_ROWS = 11;
+  }
+
+  const targetW = VIEW_COLS * TILE_SIZE;
+  const targetH = VIEW_ROWS * TILE_SIZE;
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+    ctx.imageSmoothingEnabled = false;
+  }
+}
+
 function getActiveMapData() {
   if (currentRealm === 'REAL') return realShrineMap;
   if (currentRealm === 'SPIRIT') return spiritRealmMap;
@@ -879,21 +911,42 @@ function getActiveMapData() {
   return spiritRealmMap;
 }
 
+function getCameraCoords(mapCols, mapRows) {
+  const camX = mapCols >= VIEW_COLS
+    ? Math.max(0, Math.min(player.x - Math.floor(VIEW_COLS / 2), mapCols - VIEW_COLS))
+    : -Math.floor((VIEW_COLS - mapCols) / 2);
+
+  const camY = mapRows >= VIEW_ROWS
+    ? Math.max(0, Math.min(player.y - Math.floor(VIEW_ROWS / 2), mapRows - VIEW_ROWS))
+    : -Math.floor((VIEW_ROWS - mapRows) / 2);
+
+  return { camX, camY };
+}
+
+function drawTileAuraRing(px, py, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.72;
+  ctx.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+  ctx.restore();
+}
+
 function drawGame() {
+  syncViewportCanvasSize();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const map = getActiveMapData();
   const mapRows = map.length;
   const mapCols = map[0].length;
   const shrineTheme = SHRINE_INTERIORS[currentRealm] || null;
-
-  const camX = Math.max(0, Math.min(player.x - Math.floor(VIEW_COLS / 2), mapCols - VIEW_COLS));
-  const camY = Math.max(0, Math.min(player.y - Math.floor(VIEW_ROWS / 2), mapRows - VIEW_ROWS));
+  const { camX, camY } = getCameraCoords(mapCols, mapRows);
 
   for (let r = 0; r < VIEW_ROWS; r++) {
     for (let c = 0; c < VIEW_COLS; c++) {
       const mapR = camY + r;
       const mapC = camX + c;
-      const tile = map[mapR][mapC];
+      const isOutOfBounds = mapR < 0 || mapR >= mapRows || mapC < 0 || mapC >= mapCols;
+      const tile = isOutOfBounds ? 1 : map[mapR][mapC];
       const px = c * TILE_SIZE;
       const py = r * TILE_SIZE;
 
@@ -904,11 +957,11 @@ function drawGame() {
       }
       ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
 
-      if (currentRealm === 'SPIRIT' && ((mapC >= 13 && mapC <= 15) || (mapR >= 11 && mapR <= 13))) {
+      if (!isOutOfBounds && currentRealm === 'SPIRIT' && ((mapC >= 13 && mapC <= 15) || (mapR >= 11 && mapR <= 13))) {
         ctx.fillStyle = '#3B0764';
         ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
       }
-      if (shrineTheme && mapC >= 6 && mapC <= 8 && mapR >= 2 && mapR <= 9) {
+      if (!isOutOfBounds && shrineTheme && mapC >= 6 && mapC <= 8 && mapR >= 2 && mapR <= 9) {
         ctx.fillStyle = shrineTheme.carpetColor;
         ctx.globalAlpha = 0.28;
         ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
@@ -929,15 +982,18 @@ function drawGame() {
         ctx.fillRect(px + 22, py + 10, 4, 10);
       } else if (tile === 3) {
         const isUnlocked = getDefeatedGymsCount() >= 5;
-        ctx.fillStyle = currentRealm === 'REAL' ? '#DC2626' : (isUnlocked ? '#38BDF8' : '#9333EA');
+        const gateColor = currentRealm === 'REAL' ? '#DC2626' : (isUnlocked ? '#38BDF8' : '#9333EA');
+        ctx.fillStyle = gateColor;
         ctx.fillRect(px + 2, py + 4, TILE_SIZE - 4, 8);
         ctx.fillRect(px + 6, py + 12, 6, 18);
         ctx.fillRect(px + 20, py + 12, 6, 18);
+        drawTileAuraRing(px, py, gateColor);
       } else if (tile === 4) {
         ctx.fillStyle = '#78716C';
         ctx.fillRect(px + 10, py + 6, 12, 22);
         ctx.fillStyle = '#4ADE80';
         ctx.fillRect(px + 13, py + 10, 6, 6);
+        drawTileAuraRing(px, py, '#4ADE80');
       } else if (tile === 5) {
         const shrineGym = GYM_LEADERS.find(g => g.entranceX === mapC && g.entranceY === mapR);
         const gateColor = shrineGym ? (shrineGym.defeated ? '#64748B' : shrineGym.color) : '#F59E0B';
@@ -949,11 +1005,13 @@ function drawGame() {
         ctx.fillRect(px + 22, py + 9, 5, 20);
         ctx.fillStyle = '#FEF08A';
         ctx.fillRect(px + 12, py + 14, 8, 12);
+        drawTileAuraRing(px, py, gateColor);
       } else if (tile === 6) {
         ctx.fillStyle = '#18181B';
         ctx.fillRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
         ctx.fillStyle = '#38BDF8';
         ctx.fillRect(px + 8, py + 10, 16, 12);
+        drawTileAuraRing(px, py, '#38BDF8');
       }
     }
   }
@@ -973,6 +1031,7 @@ function drawGame() {
       ctx.fillRect(gx + 9, gy + 4, 14, 8);
       ctx.fillStyle = '#18181B';
       ctx.fillRect(gx + 11, gy + 1, 10, 4);
+      drawTileAuraRing(gx, gy, gym.color);
     }
   }
 
@@ -998,73 +1057,80 @@ function drawGame() {
   ctx.fillRect(pX + 9, pY + 3, 14, 8);
   ctx.fillStyle = '#0F172A';
   ctx.fillRect(pX + 8, pY + 2, 16, 4);
-}
 
-// ==========================================
-// 8C. CỬA SỔ XEM HÀO QUANG & MÔI TRƯỜNG TRONG TRẬN VS THẦN
-// ==========================================
-const GOD_BATTLE_TACTICS = {
-  harvest_field: 'Inari tự hồi máu mỗi lượt và kháng giảm chỉ số — hãy dồn sát thương mạnh liên tục bằng chiêu hệ Hỏa hoặc chiêu xuyên giáp.',
-  kagura_rhythm: 'Uzume càng đánh lâu càng nhanh và khó trúng đòn — hãy dùng chiêu giảm SPD hoặc ưu tiên đánh trước để dứt điểm sớm.',
-  silent_moon: 'Hiệu quả hồi máu bị giảm 30% dưới ánh trăng — tận dụng chiêu nguyên tố và chiêu xuyên giáp thay vì kéo dài trận đấu.',
-  raging_storm: 'Bão tố cường hóa chiêu hệ Thủy của Ame (+20% sát thương) — tận dụng Bong Bóng Mưa hoặc chiêu Cộng Hưởng để phản công.',
-  eternal_sun: 'Khi Amaterasu trên 50% HP sẽ giảm 20% sát thương nhận vào — hạn chế dùng hệ Thủy và dùng chiêu xóa buff khi thần bật Gương Phản Chiếu.'
-};
-
-function openBattleAuraModal(focusType = 'aura') {
-  if (!currentBattle || currentBattle.type !== 'GYM' || !currentBattle.gymRef) return;
-
-  const gym = currentBattle.gymRef;
-  const interior = SHRINE_INTERIORS[gym.shrineRealm];
-  const modal = document.getElementById('battle-aura-modal');
-  if (!modal) return;
-
-  const tagEl = document.getElementById('aura-modal-tag');
-  const titleEl = document.getElementById('aura-modal-title');
-  const effectEl = document.getElementById('aura-modal-effect');
-  const envNameEl = document.getElementById('aura-modal-env-name');
-  const envDescEl = document.getElementById('aura-modal-env-desc');
-  const tipEl = document.getElementById('aura-modal-tip');
-
-  if (focusType === 'env') {
-    tagEl.textContent = '⛩️ MÔI TRƯỜNG ĐỀN THỜ';
-    tagEl.className = 'bg-sky-300 text-stone-900 px-2 py-0.5 text-xs md:text-sm font-bold uppercase shrink-0';
-    titleEl.textContent = interior ? interior.name : gym.title;
-  } else {
-    tagEl.textContent = '✨ HÀO QUANG THẦN LINH';
-    tagEl.className = 'bg-amber-400 text-stone-900 px-2 py-0.5 text-xs md:text-sm font-bold uppercase shrink-0';
-    titleEl.textContent = `${gym.passive.name} (${gym.passive.badge})`;
+  if (gameState === 'EXPLORE' && hoveredTile) {
+    const hx = hoveredTile.viewCol * TILE_SIZE;
+    const hy = hoveredTile.viewRow * TILE_SIZE;
+    ctx.save();
+    ctx.strokeStyle = '#FDE047';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(hx + 1, hy + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    ctx.restore();
   }
-
-  effectEl.textContent = gym.passive.startMsg;
-  envNameEl.textContent = `⛩️ Môi Trường: ${interior ? interior.name : gym.title}`;
-  envDescEl.textContent = interior
-    ? interior.envDesc
-    : `Không gian linh khí của ${gym.name} bao phủ toàn bộ chiến trường.`;
-  tipEl.textContent = GOD_BATTLE_TACTICS[gym.passive.id] || 'Quan sát kỹ hiệu ứng hào quang để chọn chiêu thức khắc chế phù hợp!';
-
-  modal.classList.remove('hidden');
 }
 
-function closeBattleAuraModal() {
-  const modal = document.getElementById('battle-aura-modal');
-  if (modal) modal.classList.add('hidden');
+function getWorldTileFromPointerEvent(event) {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+
+  const canvasX = (event.clientX - rect.left) * (canvas.width / rect.width);
+  const canvasY = (event.clientY - rect.top) * (canvas.height / rect.height);
+
+  const viewCol = Math.floor(canvasX / TILE_SIZE);
+  const viewRow = Math.floor(canvasY / TILE_SIZE);
+  if (viewCol < 0 || viewCol >= VIEW_COLS || viewRow < 0 || viewRow >= VIEW_ROWS) return null;
+
+  const map = getActiveMapData();
+  const { camX, camY } = getCameraCoords(map[0].length, map.length);
+  const worldCol = camX + viewCol;
+  const worldRow = camY + viewRow;
+
+  if (worldRow < 0 || worldRow >= map.length || worldCol < 0 || worldCol >= map[0].length) return null;
+  return { viewCol, viewRow, worldCol, worldRow, tile: map[worldRow][worldCol] };
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  const battleScreen = document.getElementById('battle-screen');
-  if (battleScreen) {
-    battleScreen.addEventListener('click', (e) => {
-      if (!currentBattle || currentBattle.type !== 'GYM') return;
-      if (e.target.closest('button, #battle-aura-modal, #battle-tutorial-overlay, #battle-main-menu, #battle-moves-menu')) return;
-      openBattleAuraModal('env');
+function setupMobileTouchControls() {
+  let holdTimer = null;
+  const stopHold = () => {
+    if (holdTimer) {
+      clearInterval(holdTimer);
+      holdTimer = null;
+    }
+  };
+
+  document.querySelectorAll('[data-dpad]').forEach(btn => {
+    const dx = Number(btn.dataset.dx || 0);
+    const dy = Number(btn.dataset.dy || 0);
+
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      stopHold();
+      movePlayer(dx, dy);
+      holdTimer = setInterval(() => {
+        if (gameState === 'EXPLORE') movePlayer(dx, dy);
+        else stopHold();
+      }, 165);
+    });
+
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(evt => {
+      btn.addEventListener(evt, stopHold);
+    });
+  });
+
+  const btnA = document.getElementById('mobile-btn-a');
+  if (btnA) {
+    btnA.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleInteract();
     });
   }
-});
 
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeBattleAuraModal();
-});
+  window.addEventListener('resize', () => {
+    if (gameState === 'EXPLORE') drawGame();
+  });
+}
+
+document.addEventListener('DOMContentLoaded', setupMobileTouchControls);
 
 // ==========================================
 // 9. DI CHUYỂN, CHUYỂN MAP ĐỀN THỜ & SỰ KIỆN
@@ -1077,7 +1143,7 @@ function startGame() {
   drawGame();
   queueDialogues([
     { speaker: 'Dẫn Chuyện', text: 'Bạn đang ghé thăm ngôi đền cổ lúc hoàng hôn...' },
-    { speaker: 'Nhiệm Vụ', text: 'Hãy tiến lên Chính Điện phía Bắc và bấm Space để kiểm tra.' }
+    { speaker: 'Nhiệm Vụ', text: 'Hãy tiến lên Chính Điện phía Bắc và bấm Space (hoặc nút A) để kiểm tra.' }
   ]);
 }
 
@@ -1091,7 +1157,6 @@ function resetGame() {
   player.caughtIds = [];
   localStorage.removeItem('shintoSeen');
   localStorage.removeItem('shintoCaught');
-  // Giữ nguyên cờ shintoQuestCompleted để Shinto-Dex luôn mở khóa sau lần phá đảo đầu tiên
   ameNPC.joined = false;
   showAmeYokaidexTip = false;
   hasSeenBattleTutorial = false;
@@ -1223,7 +1288,7 @@ function meetAme() {
   if (phoneItem) {
     phoneItem.hasYokaidex = true;
     phoneItem.name = 'Điện Thoại [App: Yōkaidex]';
-    phoneItem.desc = 'Đã được Ame phù phép bắt sóng ở Linh Giới! Bấm Sử Dụng để mở Yōkaidex.';
+    phoneItem.desc = 'Đã được Ame phù phép bắt sóng ở Linh Giới! Bấm Sử Dụng hoặc nút [📱 ĐT] để mở.';
   }
   player.bag.push(
     { id: 'dango', name: 'Bánh Dango Mật Ong', type: 'heal', amount: 180, count: 6, desc: 'Hồi phục 180 HP cho linh thể được chọn.' },
@@ -1309,7 +1374,6 @@ function handleInteract() {
         });
       } else if (currentRealm === 'SPIRIT') {
         if (getDefeatedGymsCount() >= 5) {
-          // Mở khóa vĩnh viễn trang Shinto-Dex khi phá đảo lần đầu
           localStorage.setItem(GAME_COMPLETED_KEY, 'true');
           updateShintoDexLockUI();
           gameState = 'ENDING';
@@ -1334,11 +1398,206 @@ window.addEventListener('keydown', (e) => {
 });
 
 // ==========================================
+// 9B. MENU ĐIỆN THOẠI CÁ NHÂN (NHIỆM VỤ • BẢN ĐỒ • YŌKAIDEX)
+// ==========================================
+const SHRINE_DIRECTIONS = {
+  gym_inari: 'Tây Nam (Góc dưới bên trái)',
+  gym_uzume: 'Đông Bắc (Góc trên bên phải)',
+  gym_tsukuyomi: 'Tây Bắc (Góc trên bên trái)',
+  gym_susanoo: 'Đông Nam (Góc dưới bên phải)',
+  gym_amaterasu: 'Chính Bắc (Giữa phía trên)'
+};
+
+function openPhoneModal(defaultTab = 'quest') {
+  resetIdleTimer();
+  if (gameState === 'TITLE' || gameState === 'BATTLE') return;
+
+  ['party-modal', 'bag-modal', 'yokaidex-modal'].forEach(id => {
+    document.getElementById(id)?.classList.add('hidden');
+  });
+
+  const signalEl = document.getElementById('phone-signal-status');
+  if (signalEl) {
+    if (ameNPC.joined) {
+      signalEl.textContent = '📶 Linh Giới • Ame-Net (Đã kết nối)';
+      signalEl.className = 'text-emerald-300 font-bold truncate';
+    } else {
+      signalEl.textContent = '📵 Ngoại Tuyến (Chế độ Bản Đồ & Ghi Chú)';
+      signalEl.className = 'text-amber-300 font-bold truncate';
+    }
+  }
+
+  document.getElementById('phone-toast')?.classList.add('hidden');
+  document.getElementById('phone-modal')?.classList.remove('hidden');
+  switchPhoneTab(defaultTab);
+}
+
+function switchPhoneTab(tabName) {
+  const questView = document.getElementById('phone-view-quest');
+  const mapView = document.getElementById('phone-view-map');
+  const navQuest = document.getElementById('phone-nav-quest');
+  const navMap = document.getElementById('phone-nav-map');
+
+  if (!questView || !mapView) return;
+
+  if (tabName === 'map') {
+    questView.classList.add('hidden');
+    mapView.classList.remove('hidden');
+    navMap.className = 'min-h-[40px] py-2 px-2 bg-amber-400 text-stone-900 border-2 border-white uppercase';
+    navQuest.className = 'min-h-[40px] py-2 px-2 bg-stone-800 hover:bg-stone-700 text-white border-2 border-stone-500 uppercase';
+    renderPhoneMapTab();
+  } else {
+    mapView.classList.add('hidden');
+    questView.classList.remove('hidden');
+    navQuest.className = 'min-h-[40px] py-2 px-2 bg-amber-400 text-stone-900 border-2 border-white uppercase';
+    navMap.className = 'min-h-[40px] py-2 px-2 bg-stone-800 hover:bg-stone-700 text-white border-2 border-stone-500 uppercase';
+    renderPhoneQuestTab();
+  }
+}
+
+function renderPhoneQuestTab() {
+  const fullTextEl = document.getElementById('phone-quest-full-text');
+  const badgeCountEl = document.getElementById('phone-quest-badge-count');
+  const checklistEl = document.getElementById('phone-shrine-checklist');
+  const ameNoteEl = document.getElementById('phone-quest-ame-note');
+
+  const rawQuest = document.getElementById('quest-hint')?.textContent || '🎯 Nhiệm vụ: Khám phá Linh Giới.';
+  if (fullTextEl) fullTextEl.textContent = rawQuest;
+
+  const defeatedCount = getDefeatedGymsCount();
+  if (badgeCountEl) badgeCountEl.textContent = `${defeatedCount}/5 Thần Ấn`;
+
+  if (checklistEl) {
+    checklistEl.innerHTML = GYM_LEADERS.map(gym => {
+      const done = gym.defeated;
+      return `
+        <div class="p-2 border ${done ? 'bg-emerald-950/60 border-emerald-400 text-emerald-200' : 'bg-stone-950 border-stone-700 text-stone-200'}">
+          <div class="flex items-center justify-between gap-1 font-bold">
+            <span class="truncate">${done ? '✅' : '⛩️'} ${gym.name}</span>
+            <span class="text-[11px] px-1.5 py-0.5 ${done ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-amber-300'} shrink-0">
+              ${done ? 'Đã nhận Ấn' : `Lv.${gym.level}`}
+            </span>
+          </div>
+          <p class="text-[11px] text-stone-400 mt-0.5">Hướng: ${SHRINE_DIRECTIONS[gym.id] || 'Linh Giới'}</p>
+        </div>
+      `;
+    }).join('');
+  }
+
+  if (ameNoteEl) {
+    if (!ameNPC.joined) {
+      ameNoteEl.textContent = 'Bạn chưa gặp người đồng hành ở Linh Giới. Hãy đi qua Cổng Torii phía Bắc Đền Trần Gian để tìm manh mối!';
+    } else if (defeatedCount >= 5) {
+      ameNoteEl.textContent = 'Tụi mình đã có đủ 5 Thần Ấn rồi! Mau tiến thẳng lên Cổng Torii cực Bắc (giữa bản đồ phía trên) để mở đường về Nhân Giới thôi!';
+    } else {
+      const ame = player.party.find(m => m.isAme);
+      const eqCount = ame?.equippedIds?.length || 0;
+      ameNoteEl.textContent = `Mở Tab [🗺️ Bản Đồ] để xem vị trí các ngôi đền màu sắc nhé! Hiện Ame đang đeo ${eqCount}/2 Thần Ấn — nhớ vào Túi Đồ trang bị Ấn để mở Tuyệt Kỹ Cộng Hưởng!`;
+    }
+  }
+}
+
+function renderPhoneMapTab() {
+  const mapCanvas = document.getElementById('phone-map-canvas');
+  if (!mapCanvas) return;
+  const mCtx = mapCanvas.getContext('2d');
+  const map = getActiveMapData();
+  const rows = map.length;
+  const cols = map[0].length;
+  const shrineTheme = SHRINE_INTERIORS[currentRealm] || null;
+
+  const regionNameEl = document.getElementById('phone-map-region-name');
+  const coordsEl = document.getElementById('phone-map-coords');
+  const regionDescEl = document.getElementById('phone-map-region-desc');
+
+  if (coordsEl) coordsEl.textContent = `Cột ${player.x + 1}, Hàng ${player.y + 1}`;
+
+  if (currentRealm === 'REAL') {
+    if (regionNameEl) regionNameEl.textContent = 'Đền Trần Gian';
+    if (regionDescEl) regionDescEl.textContent = 'Ngôi đền cổ tại Nhân Giới. Tiến lên Cổng Torii đỏ ở phía Bắc để bước vào câu chuyện.';
+  } else if (currentRealm === 'SPIRIT') {
+    const reg = getSpiritRegionInfo(player.x, player.y);
+    if (regionNameEl) regionNameEl.textContent = reg.name;
+    if (regionDescEl) regionDescEl.textContent = `${reg.envDesc} (Yokai đặc trưng: ${reg.specialtyText}).`;
+  } else if (shrineTheme) {
+    if (regionNameEl) regionNameEl.textContent = shrineTheme.name;
+    if (regionDescEl) regionDescEl.textContent = shrineTheme.envDesc;
+  }
+
+  mCtx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+  const cellW = mapCanvas.width / cols;
+  const cellH = mapCanvas.height / rows;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const tile = map[r][c];
+      let color = shrineTheme ? shrineTheme.floorColor : (currentRealm === 'REAL' ? '#D6CCB2' : '#2E1065');
+
+      if (tile === 1) color = shrineTheme ? shrineTheme.wallColor : (currentRealm === 'REAL' ? '#2D4A3E' : '#17153B');
+      else if (tile === 2) color = '#0D9488';
+      else if (tile === 3) color = '#DC2626';
+      else if (tile === 4) color = '#4ADE80';
+      else if (tile === 6) color = '#38BDF8';
+      else if (tile === 5) {
+        const gym = GYM_LEADERS.find(g => g.entranceX === c && g.entranceY === r);
+        color = gym ? (gym.defeated ? '#64748B' : gym.color) : '#F59E0B';
+      }
+
+      mCtx.fillStyle = color;
+      mCtx.fillRect(c * cellW, r * cellH, Math.ceil(cellW), Math.ceil(cellH));
+
+      if (tile === 5 || tile === 3) {
+        mCtx.strokeStyle = '#FFFFFF';
+        mCtx.lineWidth = 1.5;
+        mCtx.strokeRect(c * cellW + 0.5, r * cellH + 0.5, cellW - 1, cellH - 1);
+      }
+    }
+  }
+
+  if (shrineTheme) {
+    mCtx.fillStyle = '#FACC15';
+    mCtx.fillRect(7 * cellW, 2 * cellH, cellW, cellH);
+  }
+
+  if (currentRealm === 'SPIRIT' || shrineTheme) {
+    const ax = ameNPC.joined ? player.prevX : ameNPC.x;
+    const ay = ameNPC.joined ? player.prevY : ameNPC.y;
+    mCtx.fillStyle = '#38BDF8';
+    mCtx.fillRect(ax * cellW + 1, ay * cellH + 1, Math.max(4, cellW - 2), Math.max(4, cellH - 2));
+  }
+
+  const px = player.x * cellW;
+  const py = player.y * cellH;
+  mCtx.fillStyle = '#FFFFFF';
+  mCtx.fillRect(px, py, Math.max(6, cellW), Math.max(6, cellH));
+  mCtx.strokeStyle = '#F43F5E';
+  mCtx.lineWidth = 2;
+  mCtx.strokeRect(px, py, Math.max(6, cellW), Math.max(6, cellH));
+}
+
+function openYokaidexFromPhone() {
+  if (!ameNPC.joined) {
+    const toast = document.getElementById('phone-toast');
+    if (toast) {
+      toast.textContent = '🔒 Ứng dụng Yōkaidex chưa có sóng! Hãy gặp cô gái tóc xanh ở Linh Giới để kích hoạt.';
+      toast.classList.remove('hidden');
+    }
+    return;
+  }
+  document.getElementById('phone-modal')?.classList.add('hidden');
+  openYokaidexModal();
+}
+
+// ==========================================
 // 10. MODAL BẢNG THÔNG SỐ ĐỘI HÌNH, TÚI ĐỒ & YŌKAIDEX
 // ==========================================
 let selectedPartyDetailIdx = 0;
 
 function openPartyModal(fromBattle = false) {
+  if (fromBattle && currentBattle?.type === 'PVP') {
+    alert('🚫 Trận đấu 2v2 PvP không có linh thể dự bị!');
+    return;
+  }
   resetIdleTimer();
   if (!ameNPC.joined || player.party.length === 0) return;
   if (gameState !== 'EXPLORE' && !fromBattle) return;
@@ -1441,6 +1700,10 @@ function assignPartySlot(fromIdx, targetSlot) {
 }
 
 function openBagModal(fromBattle = false) {
+  if (fromBattle && currentBattle?.type === 'PVP') {
+    alert('🚫 Chế độ PvP khóa hoàn toàn Túi Đồ & Bánh Dango!');
+    return;
+  }
   resetIdleTimer();
   if (gameState !== 'EXPLORE' && !fromBattle) return;
   inBattleModalMode = fromBattle;
@@ -1492,15 +1755,11 @@ function useBagItem(idx) {
   const ame = player.party.find(m => m.isAme);
 
   if (item.type === 'phone') {
-    if (!item.hasYokaidex) {
-      const noticeEl = document.getElementById('bag-notice');
-      noticeEl.innerHTML = `📱 <strong class="text-amber-300">Điện thoại:</strong> Không có tín hiệu mạng. Chưa có ứng dụng nào hoạt động được ở đây.`;
-      noticeEl.classList.remove('hidden');
-      return;
+    if (item.hasYokaidex) {
+      showAmeYokaidexTip = false;
     }
-    showAmeYokaidexTip = false;
     document.getElementById('bag-modal').classList.add('hidden');
-    openYokaidexModal();
+    openPhoneModal('quest');
     return;
   }
 
@@ -1689,10 +1948,11 @@ function selectYokaidexEntry(idx) {
 }
 
 function closeModals() {
-  resetIdleTimer();
-  document.getElementById('party-modal').classList.add('hidden');
-  document.getElementById('bag-modal').classList.add('hidden');
-  document.getElementById('yokaidex-modal').classList.add('hidden');
+  document.getElementById('party-modal')?.classList.add('hidden');
+  document.getElementById('bag-modal')?.classList.add('hidden');
+  document.getElementById('phone-modal')?.classList.add('hidden');
+  document.getElementById('yokaidex-modal')?.classList.add('hidden');
+  inBattleModalMode = false;
 }
 
 // ==========================================
@@ -1751,12 +2011,7 @@ function startWildBattle() {
       }
     };
 
-    {
-      document.getElementById('enemy-passive-badge')?.classList.add('hidden');
-      document.getElementById('battle-env-badge')?.classList.add('hidden');
-      closeBattleAuraModal();
-    }
-
+    closeBattleAuraModal();
     setupBattleScreen(`⚠️ ${currentBattle.enemy.name} (${regionInfo.name}) xuất hiện!`);
 
     if (!hasSeenBattleTutorial) {
@@ -1809,18 +2064,7 @@ function startGymBattle(gym) {
       }
     };
 
-    const passiveBadge = document.getElementById('enemy-passive-badge');
-    passiveBadge.textContent = gym.passive.badge;
-    passiveBadge.classList.remove('hidden');
-
-    const envBadge = document.getElementById('battle-env-badge');
-    if (envBadge) {
-      const shrineInfo = SHRINE_INTERIORS[gym.shrineRealm];
-      envBadge.textContent = `⛩️ ${shrineInfo ? shrineInfo.name : 'Thần Điện'}`;
-      envBadge.classList.remove('hidden');
-    }
     closeBattleAuraModal();
-
     setupBattleScreen(gym.passive.startMsg);
   } catch (err) {
     console.error('Lỗi khởi tạo trận đấu Thần:', err);
@@ -1882,6 +2126,17 @@ function updateBattleUI() {
     }
   }
 
+  const envBadge = document.getElementById('battle-env-badge');
+  if (envBadge) {
+    if (currentBattle.type === 'GYM' && currentBattle.gymRef) {
+      const shrineInfo = SHRINE_INTERIORS[currentBattle.gymRef.shrineRealm];
+      envBadge.textContent = `⛩️ ${shrineInfo ? shrineInfo.name : 'Thần Điện'}`;
+      envBadge.classList.remove('hidden');
+    } else {
+      envBadge.classList.add('hidden');
+    }
+  }
+
   for (let s = 0; s < 2; s++) {
     const slotContainer = document.getElementById(`ally-slot-${s}`);
     if (!slotContainer) continue;
@@ -1926,6 +2181,7 @@ function showMainBattleMenu() {
 }
 
 function showMovesMenu() {
+  if (currentBattle?.type === 'PVP') { pvpShowMovesMenu(); return; }
   if (isTurnBusy) return;
   const partyIdx = currentBattle.activeSlotIndices[currentBattle.commandingSlot];
   const ally = player.party[partyIdx];
@@ -1936,7 +2192,7 @@ function showMovesMenu() {
   moves.forEach(move => {
     const isRes = move.name.startsWith('✨');
     const btn = document.createElement('button');
-    btn.className = `${isRes ? 'bg-amber-500 hover:bg-amber-400 text-stone-900' : 'bg-sky-600 hover:bg-sky-500 text-white'} py-1 px-1.5 border-2 border-white text-left leading-tight`;
+    btn.className = `${isRes ? 'bg-amber-500 hover:bg-amber-400 text-stone-900' : 'bg-sky-600 hover:bg-sky-500 text-white'} min-h-[44px] py-1.5 px-2 border-2 border-white text-left leading-tight`;
     btn.innerHTML = `<div class="truncate">${move.name}</div><div class="text-[10px] ${isRes ? 'text-stone-900' : 'text-amber-200'}">[${move.type} • PWR ${move.power}]</div>`;
     btn.onclick = () => queuePlayerBattleAction({
       type: 'move',
@@ -1947,7 +2203,7 @@ function showMovesMenu() {
   });
 
   const backBtn = document.createElement('button');
-  backBtn.className = 'bg-stone-600 hover:bg-stone-500 text-white py-1 px-2 border-2 border-white uppercase';
+  backBtn.className = 'min-h-[44px] bg-stone-600 hover:bg-stone-500 text-white py-1.5 px-2 border-2 border-white uppercase';
   backBtn.textContent = '↩ Quay Lại';
   backBtn.onclick = showMainBattleMenu;
   container.appendChild(backBtn);
@@ -2496,6 +2752,7 @@ function handleBattleVictory() {
 }
 
 function playerRun() {
+  if (currentBattle?.type === 'PVP') { pvpSurrender(); return; }
   if (isTurnBusy) return;
   if (currentBattle.type === 'GYM') {
     document.getElementById('battle-log').textContent = '❌ Không thể bỏ chạy giữa trận Đánh Đôi thử thách với Thần!';
@@ -2507,6 +2764,19 @@ function playerRun() {
 
 function endBattle() {
   resetIdleTimer();
+  closeBattleAuraModal();
+  document.getElementById('pvp-battle-topbar')?.classList.add('hidden');
+  document.getElementById('enemy-slot-1')?.classList.add('hidden');
+  document.getElementById('enemy-ame-canvas-0')?.classList.add('hidden');
+  document.getElementById('enemy-sprite')?.classList.remove('hidden');
+  document.getElementById('enemy-slots-wrapper').className = 'grid grid-cols-1 gap-2';
+  const bagBtn = document.getElementById('battle-btn-bag');
+  if (bagBtn) { bagBtn.disabled = false; bagBtn.textContent = '🎒 Túi Đồ'; bagBtn.classList.remove('opacity-40', 'cursor-not-allowed'); }
+  const partyBtn = document.getElementById('battle-btn-party');
+  if (partyBtn) { partyBtn.disabled = false; partyBtn.classList.remove('opacity-40', 'cursor-not-allowed'); }
+  const runBtn = document.getElementById('battle-btn-run');
+  if (runBtn) runBtn.textContent = '🏃 Rút Lui';
+
   document.getElementById('battle-screen').classList.add('hidden');
   gameState = 'EXPLORE';
   isTurnBusy = false;
@@ -2514,10 +2784,75 @@ function endBattle() {
   drawGame();
 }
 
+// ==========================================
+// 12. CỬA SỔ XEM HÀO QUANG & MÔI TRƯỜNG TRONG TRẬN VS THẦN
+// ==========================================
+const GOD_BATTLE_TACTICS = {
+  harvest_field: 'Inari tự hồi máu mỗi lượt và kháng giảm chỉ số — hãy dồn sát thương mạnh liên tục bằng chiêu hệ Hỏa hoặc chiêu xuyên giáp.',
+  kagura_rhythm: 'Uzume càng đánh lâu càng nhanh và khó trúng đòn — hãy dùng chiêu giảm SPD hoặc ưu tiên đánh trước để dứt điểm sớm.',
+  silent_moon: 'Hiệu quả hồi máu bị giảm 30% dưới ánh trăng — tận dụng chiêu nguyên tố và chiêu xuyên giáp thay vì kéo dài trận đấu.',
+  raging_storm: 'Bão tố cường hóa chiêu hệ Thủy của Ame (+20% sát thương) — tận dụng Bong Bóng Mưa hoặc chiêu Cộng Hưởng để phản công.',
+  eternal_sun: 'Khi Amaterasu trên 50% HP sẽ giảm 20% sát thương nhận vào — hạn chế dùng hệ Thủy và dùng chiêu xóa buff khi thần bật Gương Phản Chiếu.'
+};
+
+function openBattleAuraModal(focusType = 'aura') {
+  if (!currentBattle || currentBattle.type !== 'GYM' || !currentBattle.gymRef) return;
+
+  const gym = currentBattle.gymRef;
+  const interior = SHRINE_INTERIORS[gym.shrineRealm];
+  const modal = document.getElementById('battle-aura-modal');
+  if (!modal) return;
+
+  const tagEl = document.getElementById('aura-modal-tag');
+  const titleEl = document.getElementById('aura-modal-title');
+  const effectEl = document.getElementById('aura-modal-effect');
+  const envNameEl = document.getElementById('aura-modal-env-name');
+  const envDescEl = document.getElementById('aura-modal-env-desc');
+  const tipEl = document.getElementById('aura-modal-tip');
+
+  if (focusType === 'env') {
+    tagEl.textContent = '⛩️ MÔI TRƯỜNG ĐỀN THỜ';
+    tagEl.className = 'bg-sky-300 text-stone-900 px-2 py-0.5 text-xs md:text-sm font-bold uppercase shrink-0';
+    titleEl.textContent = interior ? interior.name : gym.title;
+  } else {
+    tagEl.textContent = '✨ HÀO QUANG THẦN LINH';
+    tagEl.className = 'bg-amber-400 text-stone-900 px-2 py-0.5 text-xs md:text-sm font-bold uppercase shrink-0';
+    titleEl.textContent = `${gym.passive.name} (${gym.passive.badge})`;
+  }
+
+  effectEl.textContent = gym.passive.startMsg;
+  envNameEl.textContent = `⛩️ Môi Trường: ${interior ? interior.name : gym.title}`;
+  envDescEl.textContent = interior
+    ? interior.envDesc
+    : `Không gian linh khí của ${gym.name} bao phủ toàn bộ chiến trường.`;
+  tipEl.textContent = GOD_BATTLE_TACTICS[gym.passive.id] || 'Quan sát kỹ hiệu ứng hào quang để chọn chiêu thức khắc chế phù hợp!';
+
+  modal.classList.remove('hidden');
+}
+
+function closeBattleAuraModal() {
+  const modal = document.getElementById('battle-aura-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const battleScreen = document.getElementById('battle-screen');
+  if (battleScreen) {
+    battleScreen.addEventListener('click', (e) => {
+      if (!currentBattle || currentBattle.type !== 'GYM') return;
+      if (e.target.closest('button, #battle-aura-modal, #battle-tutorial-overlay, #battle-main-menu, #battle-moves-menu')) return;
+      openBattleAuraModal('env');
+    });
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeBattleAuraModal();
+});
+
 // Khởi chạy game
 renderTitleAme();
 updateShintoDexLockUI();
 checkSaveAvailability();
 updateHUD();
 drawGame();
-
