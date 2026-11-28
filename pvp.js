@@ -11,16 +11,15 @@ const firebaseConfig = {
 // ==========================================
 // HỆ THỐNG PVP ONLINE 2V2 QUA FIREBASE REALTIME DATABASE
 // ==========================================
-const FIREBASE_CONFIG = {
-  apiKey: "DAN_API_KEY_CUA_BAN_VAO_DAY",
-  authDomain: "PROJECT_ID.firebaseapp.com",
-  databaseURL: "https://PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "PROJECT_ID",
-  storageBucket: "PROJECT_ID.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:xxxxxxxxxxxx"
+const firebaseConfig = {
+  apiKey: "AIzaSyCVpvP6NCVAA5xgvyjHux8mkMLG0TkVxmo",
+  authDomain: "shinto-and-yokai.firebaseapp.com",
+  projectId: "shinto-and-yokai",
+  storageBucket: "shinto-and-yokai.firebasestorage.app",
+  messagingSenderId: "895897599254",
+  appId: "1:895897599254:web:5183c172e1f0510669e437",
+  measurementId: "G-S45PQZPQ3W"
 };
-
 let pvpDb = null;
 function initPvpFirebase() {
   if (pvpDb) return pvpDb;
