@@ -887,13 +887,10 @@ function syncViewportCanvasSize() {
   const rect = frame.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
 
-  if (window.innerWidth < 768) {
-    VIEW_COLS = Math.max(9, Math.round(rect.width / TILE_SIZE));
-    VIEW_ROWS = Math.max(11, Math.round(rect.height / TILE_SIZE));
-  } else {
-    VIEW_COLS = 15;
-    VIEW_ROWS = 11;
-  }
+  // PC phóng 1.5x (48px/ô) cho nét và vừa mắt; Mobile giữ 1.0x (32px/ô)
+  const scale = window.innerWidth >= 768 ? 1.5 : 1;
+  VIEW_COLS = Math.max(11, Math.ceil(rect.width / (TILE_SIZE * scale)));
+  VIEW_ROWS = Math.max(9, Math.ceil(rect.height / (TILE_SIZE * scale)));
 
   const targetW = VIEW_COLS * TILE_SIZE;
   const targetH = VIEW_ROWS * TILE_SIZE;
