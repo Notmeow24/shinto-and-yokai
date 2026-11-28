@@ -756,13 +756,49 @@ function saveGame() {
   queueDialogues([{ speaker: 'Hệ Thống Lưu Trữ', text: `💾 Đã lưu tiến trình phiêu lưu thành công lúc ${timeStr}!` }]);
 }
 
+function migrateSaveData(data) {
+  // 1. Bổ sung các cờ vùng sự kiện mới nếu bản save cũ chưa có
+  const defaultZones = { inari: false, susanoo: false, amaterasu: false };
+  data.triggeredZones = { ...defaultZones, ...(data.triggeredZones || {}) };
+
+  // 2. Đồng bộ đội hình: giữ nguyên Cấp/HP/Thần Ấn của người chơi, nhưng cập nhật bộ chiêu gốc mới nhất
+  const freshAme = createAmeData();
+  data.player.party = (data.player.party || []).map(member => {
+    if (member.isAme) {
+      member.baseMoves = freshAme.baseMoves;
+      member.equippedIds = Array.isArray(member.equippedIds) ? member.equippedIds : [];
+      return attachAmeMethods(member);
+    }
+    // Cập nhật mô tả/hiệu ứng chiêu thức mới từ data.js cho Yokai đã bắt (nếu có)
+    if (typeof SHINTO_ENTITIES !== 'undefined') {
+      const template = SHINTO_ENTITIES.find(e => e.id === member.id);
+      if (template && Array.isArray(template.moves)) {
+        member.moves = template.moves;
+      }
+    }
+    return member;
+  });
+
+  // 3. Đảm bảo túi đồ có đủ vật phẩm mặc định và mở khóa Yōkaidex nếu đã gặp Ame
+  if (!Array.isArray(data.player.bag) || data.player.bag.length === 0) {
+    data.player.bag = getInitialBag();
+  }
+  const phone = data.player.bag.find(i => i.id === 'phone');
+  if (phone && data.ameJoined) {
+    phone.hasYokaidex = true;
+  }
+
+  return data;
+}
+
 function loadGame() {
   resetIdleTimer();
   const raw = localStorage.getItem(SAVE_STORAGE_KEY);
   if (!raw) return;
 
   try {
-    const data = JSON.parse(raw);
+    const data = migrateSaveData(JSON.parse(raw));
+
     currentRealm = data.currentRealm || 'REAL';
     player.x = data.player.x;
     player.y = data.player.y;
@@ -770,15 +806,15 @@ function loadGame() {
     player.prevY = data.player.prevY;
     player.dirX = data.player.dirX || 0;
     player.dirY = data.player.dirY || -1;
-    player.party = (data.player.party || []).map(m => attachAmeMethods(m));
-    player.bag = data.player.bag || getInitialBag();
+    player.party = data.player.party;
+    player.bag = data.player.bag;
     player.seenIds = data.player.seenIds || [];
     player.caughtIds = data.player.caughtIds || [];
 
     ameNPC.joined = Boolean(data.ameJoined);
     showAmeYokaidexTip = Boolean(data.showAmeYokaidexTip);
     hasSeenBattleTutorial = Boolean(data.hasSeenBattleTutorial);
-    triggeredZones = data.triggeredZones || { inari: false, susanoo: false, amaterasu: false };
+    triggeredZones = data.triggeredZones;
 
     const defeatedSet = new Set(data.defeatedGyms || []);
     GYM_LEADERS.forEach(g => {
@@ -789,12 +825,15 @@ function loadGame() {
       document.getElementById('quest-hint').textContent = data.questHint;
     }
 
+    // Lưu ngược lại bản đã nâng cấp vào localStorage
+    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(data));
+
     document.getElementById('title-screen').classList.add('hidden');
     document.getElementById('ending-screen').classList.add('hidden');
     gameState = 'EXPLORE';
     updateHUD();
     drawGame();
-    queueDialogues([{ speaker: 'Hệ Thống Lưu Trữ', text: `📂 Đã tải lại bản lưu (${data.savedAt}). Chào mừng bạn và Ame quay trở lại!` }]);
+    queueDialogues([{ speaker: 'Hệ Thống Lưu Trữ', text: `📂 Đã tải lại bản lưu (${data.savedAt}) và đồng bộ các tính năng mới nhất!` }]);
   } catch (err) {
     console.error('Lỗi tải save:', err);
     alert('Dữ liệu bản lưu bị hỏng, vui lòng bắt đầu chơi mới!');
