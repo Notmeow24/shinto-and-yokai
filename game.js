@@ -1,3 +1,34 @@
+// ==========================================
+// TỰ ĐỘNG PHÁT HIỆN CODE MỚI (THAY CHO CTRL + F5)
+// ==========================================
+async function autoSyncLatestBuild() {
+  try {
+    const res = await fetch('game.js', { method: 'HEAD', cache: 'no-cache' });
+    const serverStamp = res.headers.get('etag') || res.headers.get('last-modified');
+    if (!serverStamp) return;
+
+    const localStamp = localStorage.getItem('shintoQuestBuildStamp');
+    if (localStamp && localStamp !== serverStamp) {
+      localStorage.setItem('shintoQuestBuildStamp', serverStamp);
+      if (!sessionStorage.getItem('shintoAutoReloaded')) {
+        sessionStorage.setItem('shintoAutoReloaded', '1');
+        // Ép trình duyệt tải bản mới đè lên cache cũ trước khi reload
+        await Promise.allSettled([
+          fetch('game.js', { cache: 'reload' }),
+          fetch('data.js', { cache: 'reload' }),
+          fetch('style.css', { cache: 'reload' })
+        ]);
+        window.location.reload();
+      }
+      return;
+    }
+    localStorage.setItem('shintoQuestBuildStamp', serverStamp);
+  } catch (err) {
+    // Bỏ qua nếu mở trực tiếp file offline (file://)
+  }
+}
+autoSyncLatestBuild();
+
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
