@@ -1,6 +1,10 @@
-const firebaseConfig = {
+// ==========================================
+// HỆ THỐNG PVP ONLINE 2V2 QUA FIREBASE REALTIME DATABASE
+// ==========================================
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCVpvP6NCVAA5xgvyjHux8mkMLG0TkVxmo",
   authDomain: "shinto-and-yokai.firebaseapp.com",
+  databaseURL: "https://shinto-and-yokai-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "shinto-and-yokai",
   storageBucket: "shinto-and-yokai.firebasestorage.app",
   messagingSenderId: "895897599254",
@@ -8,18 +12,6 @@ const firebaseConfig = {
   measurementId: "G-S45PQZPQ3W"
 };
 
-// ==========================================
-// HỆ THỐNG PVP ONLINE 2V2 QUA FIREBASE REALTIME DATABASE
-// ==========================================
-const firebaseConfig = {
-  apiKey: "AIzaSyCVpvP6NCVAA5xgvyjHux8mkMLG0TkVxmo",
-  authDomain: "shinto-and-yokai.firebaseapp.com",
-  projectId: "shinto-and-yokai",
-  storageBucket: "shinto-and-yokai.firebasestorage.app",
-  messagingSenderId: "895897599254",
-  appId: "1:895897599254:web:5183c172e1f0510669e437",
-  measurementId: "G-S45PQZPQ3W"
-};
 let pvpDb = null;
 function initPvpFirebase() {
   if (pvpDb) return pvpDb;
