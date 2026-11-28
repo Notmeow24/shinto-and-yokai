@@ -931,6 +931,72 @@ function drawGame() {
 }
 
 // ==========================================
+// 8C. CỬA SỔ XEM HÀO QUANG & MÔI TRƯỜNG TRONG TRẬN VS THẦN
+// ==========================================
+const GOD_BATTLE_TACTICS = {
+  harvest_field: 'Inari tự hồi máu mỗi lượt và kháng giảm chỉ số — hãy dồn sát thương mạnh liên tục bằng chiêu hệ Hỏa hoặc chiêu xuyên giáp.',
+  kagura_rhythm: 'Uzume càng đánh lâu càng nhanh và khó trúng đòn — hãy dùng chiêu giảm SPD hoặc ưu tiên đánh trước để dứt điểm sớm.',
+  silent_moon: 'Hiệu quả hồi máu bị giảm 30% dưới ánh trăng — tận dụng chiêu nguyên tố và chiêu xuyên giáp thay vì kéo dài trận đấu.',
+  raging_storm: 'Bão tố cường hóa chiêu hệ Thủy của Ame (+20% sát thương) — tận dụng Bong Bóng Mưa hoặc chiêu Cộng Hưởng để phản công.',
+  eternal_sun: 'Khi Amaterasu trên 50% HP sẽ giảm 20% sát thương nhận vào — hạn chế dùng hệ Thủy và dùng chiêu xóa buff khi thần bật Gương Phản Chiếu.'
+};
+
+function openBattleAuraModal(focusType = 'aura') {
+  if (!currentBattle || currentBattle.type !== 'GYM' || !currentBattle.gymRef) return;
+
+  const gym = currentBattle.gymRef;
+  const interior = SHRINE_INTERIORS[gym.shrineRealm];
+  const modal = document.getElementById('battle-aura-modal');
+  if (!modal) return;
+
+  const tagEl = document.getElementById('aura-modal-tag');
+  const titleEl = document.getElementById('aura-modal-title');
+  const effectEl = document.getElementById('aura-modal-effect');
+  const envNameEl = document.getElementById('aura-modal-env-name');
+  const envDescEl = document.getElementById('aura-modal-env-desc');
+  const tipEl = document.getElementById('aura-modal-tip');
+
+  if (focusType === 'env') {
+    tagEl.textContent = '⛩️ MÔI TRƯỜNG ĐỀN THỜ';
+    tagEl.className = 'bg-sky-300 text-stone-900 px-2 py-0.5 text-xs md:text-sm font-bold uppercase shrink-0';
+    titleEl.textContent = interior ? interior.name : gym.title;
+  } else {
+    tagEl.textContent = '✨ HÀO QUANG THẦN LINH';
+    tagEl.className = 'bg-amber-400 text-stone-900 px-2 py-0.5 text-xs md:text-sm font-bold uppercase shrink-0';
+    titleEl.textContent = `${gym.passive.name} (${gym.passive.badge})`;
+  }
+
+  effectEl.textContent = gym.passive.startMsg;
+  envNameEl.textContent = `⛩️ Môi Trường: ${interior ? interior.name : gym.title}`;
+  envDescEl.textContent = interior
+    ? interior.envDesc
+    : `Không gian linh khí của ${gym.name} bao phủ toàn bộ chiến trường.`;
+  tipEl.textContent = GOD_BATTLE_TACTICS[gym.passive.id] || 'Quan sát kỹ hiệu ứng hào quang để chọn chiêu thức khắc chế phù hợp!';
+
+  modal.classList.remove('hidden');
+}
+
+function closeBattleAuraModal() {
+  const modal = document.getElementById('battle-aura-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const battleScreen = document.getElementById('battle-screen');
+  if (battleScreen) {
+    battleScreen.addEventListener('click', (e) => {
+      if (!currentBattle || currentBattle.type !== 'GYM') return;
+      if (e.target.closest('button, #battle-aura-modal, #battle-tutorial-overlay, #battle-main-menu, #battle-moves-menu')) return;
+      openBattleAuraModal('env');
+    });
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeBattleAuraModal();
+});
+
+// ==========================================
 // 9. DI CHUYỂN, CHUYỂN MAP ĐỀN THỜ & SỰ KIỆN
 // ==========================================
 function startGame() {
@@ -1615,6 +1681,12 @@ function startWildBattle() {
       }
     };
 
+    {
+      document.getElementById('enemy-passive-badge')?.classList.add('hidden');
+      document.getElementById('battle-env-badge')?.classList.add('hidden');
+      closeBattleAuraModal();
+    }
+
     setupBattleScreen(`⚠️ ${currentBattle.enemy.name} (${regionInfo.name}) xuất hiện!`);
 
     if (!hasSeenBattleTutorial) {
@@ -1666,6 +1738,18 @@ function startGymBattle(gym) {
         mods: createCombatModifiers()
       }
     };
+
+    const passiveBadge = document.getElementById('enemy-passive-badge');
+    passiveBadge.textContent = gym.passive.badge;
+    passiveBadge.classList.remove('hidden');
+
+    const envBadge = document.getElementById('battle-env-badge');
+    if (envBadge) {
+      const shrineInfo = SHRINE_INTERIORS[gym.shrineRealm];
+      envBadge.textContent = `⛩️ ${shrineInfo ? shrineInfo.name : 'Thần Điện'}`;
+      envBadge.classList.remove('hidden');
+    }
+    closeBattleAuraModal();
 
     setupBattleScreen(gym.passive.startMsg);
   } catch (err) {
@@ -2366,3 +2450,4 @@ updateShintoDexLockUI();
 checkSaveAvailability();
 updateHUD();
 drawGame();
+
