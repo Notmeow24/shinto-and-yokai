@@ -10,7 +10,7 @@
 </head>
 <body class="antialiased selection:bg-red-600 selection:text-white flex flex-col min-h-screen">
 
-  <!-- NAVBAR (ĐÃ BỎ TRANG CHỦ & RÚT QUẺ) -->
+  <!-- NAVBAR -->
   <nav class="sticky top-0 z-40 bg-[#18181B] text-white border-b-4 border-red-600">
     <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
       <a href="game.html" class="flex items-center gap-3 font-jp font-bold text-xl tracking-wider text-amber-300">
@@ -26,148 +26,148 @@
     </div>
   </nav>
 
-  <!-- KHU VỰC GAME CHÍNH -->
-  <main class="py-6 px-4 max-w-4xl mx-auto flex-1 w-full flex flex-col items-center">
+  <!-- KHU VỰC GAME CHÍNH (ĐÃ MỞ RỘNG LÊN 840PX) -->
+  <main class="py-3 px-3 md:px-4 max-w-5xl mx-auto flex-1 w-full flex flex-col items-center">
     
     <!-- Thanh trạng thái HUD -->
-    <div class="w-full max-w-[640px] bg-[#18181B] text-white p-2.5 md:p-3 pixel-box mb-4 flex flex-wrap justify-between items-center gap-2 text-sm md:text-base">
+    <div class="w-full max-w-[840px] bg-[#18181B] text-white py-2 px-3 md:px-4 pixel-box mb-2.5 flex flex-wrap justify-between items-center gap-2 text-sm md:text-base">
       <div class="flex items-center gap-2 flex-wrap">
         <span>Vị trí: <strong id="hud-realm" class="text-amber-300">Đền Trần Gian</strong></span>
         <span>|</span>
         <span>Ấn: <strong id="hud-badges" class="text-sky-400">0/5</strong></span>
       </div>
-      <div class="flex gap-1.5 flex-wrap">
-        <button id="btn-save" onclick="saveGame()" class="hidden px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold border-2 border-white text-xs md:text-sm uppercase">
+      <div class="flex gap-2 flex-wrap">
+        <button id="btn-save" onclick="saveGame()" class="hidden px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold border-2 border-white text-xs md:text-sm uppercase">
           💾 Lưu
         </button>
-        <button id="btn-party" onclick="openPartyModal()" class="hidden px-2.5 py-1 bg-sky-600 hover:bg-sky-500 text-white font-bold border-2 border-white text-xs md:text-sm uppercase">
+        <button id="btn-party" onclick="openPartyModal()" class="hidden px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white font-bold border-2 border-white text-xs md:text-sm uppercase">
           👥 Đội (<span id="hud-party-count">1</span>/4)
         </button>
-        <button onclick="openBagModal()" class="px-2.5 py-1 bg-amber-400 hover:bg-amber-300 text-stone-900 font-bold border-2 border-white text-xs md:text-sm uppercase">
+        <button onclick="openBagModal()" class="px-3 py-1 bg-amber-400 hover:bg-amber-300 text-stone-900 font-bold border-2 border-white text-xs md:text-sm uppercase">
           🎒 Túi Đồ
         </button>
       </div>
     </div>
 
-    <!-- KHUNG MÀN HÌNH GAME (TỶ LỆ 15x11 Ô PIXEL) -->
-    <div class="relative w-full max-w-[640px] aspect-[15/11] bg-stone-900 pixel-box overflow-hidden">
+    <!-- KHUNG MÀN HÌNH GAME (TỶ LỆ 15x11 Ô PIXEL - RỘNG TỐI ĐA 840PX) -->
+    <div class="relative w-full max-w-[840px] aspect-[15/11] bg-stone-900 pixel-box overflow-hidden">
       
       <!-- 0. MÀN HÌNH MENU START / LOAD GAME -->
-      <div id="title-screen" class="absolute inset-0 z-30 bg-gradient-to-b from-[#1E1B4B] via-[#311042] to-[#18181B] text-white flex flex-col items-center justify-between p-5 text-center">
+      <div id="title-screen" class="absolute inset-0 z-30 bg-gradient-to-b from-[#1E1B4B] via-[#311042] to-[#18181B] text-white flex flex-col items-center justify-between p-6 text-center">
         <div class="mt-1">
-          <span class="inline-block px-3 py-0.5 bg-rose-500 text-white text-xs md:text-sm font-bold border-2 border-white tracking-widest uppercase">
+          <span class="inline-block px-3.5 py-1 bg-rose-500 text-white text-xs md:text-sm font-bold border-2 border-white tracking-widest uppercase">
             16-BIT SHINTO RPG
           </span>
         </div>
 
-        <div class="space-y-2.5 my-auto flex flex-col items-center">
-          <div class="w-20 h-20 md:w-24 md:h-24 bg-sky-950/80 border-4 border-sky-300 flex items-center justify-center shadow-[4px_4px_0px_#F43F5E]">
-            <canvas id="title-ame-canvas" width="64" height="64" class="w-16 h-16 md:w-20 md:h-20"></canvas>
+        <div class="space-y-3 my-auto flex flex-col items-center">
+          <div class="w-24 h-24 md:w-28 md:h-28 bg-sky-950/80 border-4 border-sky-300 flex items-center justify-center shadow-[4px_4px_0px_#F43F5E]">
+            <canvas id="title-ame-canvas" width="64" height="64" style="image-rendering: pixelated;" class="w-20 h-20 md:w-24 md:h-24"></canvas>
           </div>
-          <h1 class="font-jp text-2xl md:text-4xl font-bold text-amber-300 drop-shadow-[4px_4px_0px_#991B1B] leading-tight">
+          <h1 class="font-jp text-3xl md:text-5xl font-bold text-amber-300 drop-shadow-[4px_4px_0px_#991B1B] leading-tight">
             SHINTO QUEST<br>
-            <span class="text-base md:text-xl text-sky-300">Ngũ Thần Điện & Cộng Hưởng Ấn</span>
+            <span class="text-lg md:text-2xl text-sky-300">Ngũ Thần Điện & Cộng Hưởng Ấn</span>
           </h1>
         </div>
 
-        <div class="mb-1 space-y-2 flex flex-col items-center w-full max-w-xs">
-          <button id="start-game-btn" onclick="startGame()" class="w-full pixel-btn px-6 py-2 bg-rose-500 hover:bg-rose-600 text-white text-xl font-bold uppercase tracking-widest">
+        <div class="mb-2 space-y-2.5 flex flex-col items-center w-full max-w-sm">
+          <button id="start-game-btn" onclick="startGame()" class="w-full pixel-btn px-6 py-2.5 bg-rose-500 hover:bg-rose-600 text-white text-xl md:text-2xl font-bold uppercase tracking-widest">
             ▶ CHƠI MỚI (NEW GAME)
           </button>
-          <button id="load-game-btn" onclick="loadGame()" class="hidden w-full pixel-btn px-6 py-2 bg-emerald-500 hover:bg-emerald-400 text-stone-900 text-lg font-bold uppercase tracking-wider">
+          <button id="load-game-btn" onclick="loadGame()" class="hidden w-full pixel-btn px-6 py-2 bg-emerald-500 hover:bg-emerald-400 text-stone-900 text-lg md:text-xl font-bold uppercase tracking-wider">
             📂 TIẾP TỤC (LOAD SAVE)
           </button>
-          <p id="save-meta-info" class="hidden text-emerald-300 text-xs"></p>
+          <p id="save-meta-info" class="hidden text-emerald-300 text-xs md:text-sm"></p>
         </div>
       </div>
 
       <!-- 1. MÀN HÌNH BẢN ĐỒ (EXPLORE MODE) -->
-      <canvas id="game-canvas" width="480" height="352" class="w-full h-full block"></canvas>
+      <canvas id="game-canvas" width="480" height="352" style="image-rendering: pixelated;" class="w-full h-full block"></canvas>
 
       <!-- Hiệu ứng chớp chuyển cảnh -->
       <div id="warp-flash" class="hidden absolute inset-0 z-20 bg-white pointer-events-none"></div>
 
       <!-- Hộp thoại Cốt truyện / NPC / Ame -->
-      <div id="dialogue-box" class="hidden absolute bottom-3 left-3 right-3 z-30 bg-[#18181B]/95 text-white p-3.5 md:p-4 border-4 border-white">
-        <div class="flex items-center gap-2 mb-1">
-          <span id="dialogue-speaker" class="bg-rose-500 text-white text-sm px-2 py-0.5 font-bold uppercase">Ame 🎀</span>
+      <div id="dialogue-box" class="hidden absolute bottom-3 left-3 right-3 md:bottom-4 md:left-4 md:right-4 z-30 bg-[#18181B]/95 text-white p-4 md:p-5 border-4 border-white">
+        <div class="flex items-center gap-2 mb-1.5">
+          <span id="dialogue-speaker" class="bg-rose-500 text-white text-sm md:text-base px-2.5 py-0.5 font-bold uppercase">Ame 🎀</span>
         </div>
-        <p id="dialogue-text" class="text-base md:text-xl leading-snug max-h-[120px] overflow-y-auto"></p>
-        <p class="text-right text-amber-300 text-xs md:text-sm mt-1">Bấm [SPACE] hoặc nút [A] để tiếp tục ▼</p>
+        <p id="dialogue-text" class="text-base md:text-xl leading-snug max-h-[150px] overflow-y-auto"></p>
+        <p class="text-right text-amber-300 text-xs md:text-sm mt-1.5">Bấm [SPACE] hoặc nút [A] để tiếp tục ▼</p>
       </div>
 
       <!-- 2. MÀN HÌNH CHIẾN ĐẤU (1V1 WILD & 2V1 DOUBLE BATTLE GYM) -->
-      <div id="battle-screen" class="hidden absolute inset-0 z-20 bg-[#1E1B4B] flex flex-col justify-between p-2.5 md:p-3.5">
+      <div id="battle-screen" class="hidden absolute inset-0 z-20 bg-[#1E1B4B] flex flex-col justify-between p-3 md:p-4">
         
         <div id="battle-tutorial-overlay" class="hidden absolute inset-0 z-30 bg-black/85 flex items-center justify-center p-4">
-          <div class="bg-[#18181B] border-4 border-sky-400 p-4 max-w-md text-white space-y-3">
+          <div class="bg-[#18181B] border-4 border-sky-400 p-5 max-w-lg text-white space-y-3">
             <div class="flex items-center gap-2">
-              <span class="bg-rose-500 text-white px-2 py-0.5 text-sm font-bold">Ame 🎀 // Hướng Dẫn</span>
+              <span class="bg-rose-500 text-white px-2.5 py-0.5 text-sm md:text-base font-bold">Ame 🎀 // Hướng Dẫn</span>
             </div>
             <p id="battle-tutorial-text" class="text-base md:text-lg leading-snug text-sky-100"></p>
-            <button onclick="closeBattleTutorial()" class="w-full py-2 bg-amber-400 hover:bg-amber-300 text-stone-900 font-bold uppercase border-2 border-white">
+            <button onclick="closeBattleTutorial()" class="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-stone-900 font-bold uppercase border-2 border-white">
               ▶ Rõ rồi, lên thôi Ame!
             </button>
           </div>
         </div>
 
         <!-- Khu vực đối thủ -->
-        <div class="flex justify-between items-start gap-2">
-          <div class="bg-white p-2 pixel-box-sm w-[58%]">
+        <div class="flex justify-between items-start gap-3">
+          <div class="bg-white p-2.5 md:p-3 pixel-box-sm w-[60%]">
             <div class="flex justify-between items-center gap-1">
-              <span id="enemy-name" class="font-jp font-bold text-sm md:text-base text-stone-900 truncate">Đối Thủ</span>
-              <span id="enemy-lv" class="text-xs bg-red-600 text-white px-1.5 font-bold shrink-0">Lv.5</span>
+              <span id="enemy-name" class="font-jp font-bold text-base md:text-xl text-stone-900 truncate">Đối Thủ</span>
+              <span id="enemy-lv" class="text-xs md:text-sm bg-red-600 text-white px-2 py-0.5 font-bold shrink-0">Lv.5</span>
             </div>
-            <div class="w-full h-2.5 bg-stone-300 border-2 border-stone-900 mt-1">
+            <div class="w-full h-3 bg-stone-300 border-2 border-stone-900 mt-1.5">
               <div id="enemy-hp-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
             </div>
-            <div class="flex justify-between items-center mt-0.5 gap-1">
-              <span id="enemy-passive-badge" class="hidden text-[10px] md:text-xs bg-amber-300 text-stone-900 px-1.5 font-bold border border-stone-900 truncate"></span>
-              <span class="text-xs text-stone-700 font-bold ml-auto shrink-0"><span id="enemy-hp-text">100/100</span> HP</span>
+            <div class="flex justify-between items-center mt-1 gap-1">
+              <span id="enemy-passive-badge" class="hidden text-[11px] md:text-xs bg-amber-300 text-stone-900 px-2 py-0.5 font-bold border border-stone-900 truncate"></span>
+              <span class="text-xs md:text-sm text-stone-700 font-bold ml-auto shrink-0"><span id="enemy-hp-text">100/100</span> HP</span>
             </div>
           </div>
           
-          <div class="w-16 h-16 md:w-20 md:h-20 bg-stone-200 border-4 border-stone-900 flex items-center justify-center overflow-hidden shrink-0">
+          <div class="w-20 h-20 md:w-28 md:h-28 bg-stone-200 border-4 border-stone-900 flex items-center justify-center overflow-hidden shrink-0">
             <img id="enemy-sprite" src="" alt="Enemy" class="w-full h-full object-cover">
           </div>
         </div>
 
         <!-- Khu vực phe ta -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 my-auto">
-          <div id="ally-slot-0" class="flex items-center gap-2 bg-white/95 p-1.5 pixel-box-sm border-2 border-sky-500">
-            <div class="w-12 h-12 md:w-14 md:h-14 bg-sky-100 border-2 border-stone-900 flex items-center justify-center overflow-hidden shrink-0">
-              <canvas id="battle-ame-canvas-0" width="64" height="64" class="w-11 h-11 md:w-13 md:h-13"></canvas>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-auto">
+          <div id="ally-slot-0" class="flex items-center gap-2.5 bg-white/95 p-2 md:p-2.5 pixel-box-sm border-2 border-sky-500">
+            <div class="w-14 h-14 md:w-16 md:h-16 bg-sky-100 border-2 border-stone-900 flex items-center justify-center overflow-hidden shrink-0">
+              <canvas id="battle-ame-canvas-0" width="64" height="64" style="image-rendering: pixelated;" class="w-12 h-12 md:w-14 md:h-14"></canvas>
               <img id="battle-ally-img-0" src="" alt="Ally 1" class="hidden w-full h-full object-cover">
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex justify-between items-center gap-1">
-                <span id="player-name-0" class="font-jp font-bold text-xs md:text-sm text-sky-700 truncate">Ame 🎀</span>
-                <span id="player-lv-0" class="text-[10px] md:text-xs bg-sky-600 text-white px-1 font-bold shrink-0">Lv.8</span>
+                <span id="player-name-0" class="font-jp font-bold text-sm md:text-base text-sky-700 truncate">Ame 🎀</span>
+                <span id="player-lv-0" class="text-xs bg-sky-600 text-white px-1.5 font-bold shrink-0">Lv.8</span>
               </div>
-              <div class="w-full h-2 bg-stone-300 border border-stone-900 mt-1">
+              <div class="w-full h-2.5 bg-stone-300 border border-stone-900 mt-1">
                 <div id="player-hp-bar-0" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
               </div>
-              <div class="flex justify-between text-[10px] md:text-xs text-stone-600 mt-0.5">
+              <div class="flex justify-between text-xs text-stone-600 mt-0.5 font-bold">
                 <span>EXP:<span id="player-exp-0">0/60</span></span>
                 <span><span id="player-hp-0">220/220</span></span>
               </div>
             </div>
           </div>
 
-          <div id="ally-slot-1" class="hidden flex items-center gap-2 bg-white/95 p-1.5 pixel-box-sm border-2 border-amber-500">
-            <div class="w-12 h-12 md:w-14 md:h-14 bg-amber-100 border-2 border-stone-900 flex items-center justify-center overflow-hidden shrink-0">
-              <canvas id="battle-ame-canvas-1" width="64" height="64" class="hidden w-11 h-11 md:w-13 md:h-13"></canvas>
+          <div id="ally-slot-1" class="hidden flex items-center gap-2.5 bg-white/95 p-2 md:p-2.5 pixel-box-sm border-2 border-amber-500">
+            <div class="w-14 h-14 md:w-16 md:h-16 bg-amber-100 border-2 border-stone-900 flex items-center justify-center overflow-hidden shrink-0">
+              <canvas id="battle-ame-canvas-1" width="64" height="64" style="image-rendering: pixelated;" class="hidden w-12 h-12 md:w-14 md:h-14"></canvas>
               <img id="battle-ally-img-1" src="" alt="Ally 2" class="w-full h-full object-cover">
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex justify-between items-center gap-1">
-                <span id="player-name-1" class="font-jp font-bold text-xs md:text-sm text-amber-800 truncate">Đồng Đội</span>
-                <span id="player-lv-1" class="text-[10px] md:text-xs bg-amber-600 text-white px-1 font-bold shrink-0">Lv.6</span>
+                <span id="player-name-1" class="font-jp font-bold text-sm md:text-base text-amber-800 truncate">Đồng Đội</span>
+                <span id="player-lv-1" class="text-xs bg-amber-600 text-white px-1.5 font-bold shrink-0">Lv.6</span>
               </div>
-              <div class="w-full h-2 bg-stone-300 border border-stone-900 mt-1">
+              <div class="w-full h-2.5 bg-stone-300 border border-stone-900 mt-1">
                 <div id="player-hp-bar-1" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
               </div>
-              <div class="flex justify-between text-[10px] md:text-xs text-stone-600 mt-0.5">
+              <div class="flex justify-between text-xs text-stone-600 mt-0.5 font-bold">
                 <span>EXP:<span id="player-exp-1">0/50</span></span>
                 <span><span id="player-hp-1">150/150</span></span>
               </div>
@@ -176,120 +176,120 @@
         </div>
 
         <!-- Bảng thông báo & Menu hành động -->
-        <div class="bg-[#18181B] text-white p-2 md:p-2.5 border-4 border-white grid grid-cols-1 md:grid-cols-12 gap-2">
-          <div id="battle-log" class="md:col-span-5 text-xs md:text-sm text-amber-200 flex items-center leading-tight min-h-[3.2rem]">
+        <div class="bg-[#18181B] text-white p-2.5 md:p-3.5 border-4 border-white grid grid-cols-1 md:grid-cols-12 gap-2.5">
+          <div id="battle-log" class="md:col-span-5 text-sm md:text-base text-amber-200 flex items-center leading-snug min-h-[3.8rem]">
             Trận chiến bắt đầu!
           </div>
 
-          <div id="battle-main-menu" class="md:col-span-7 grid grid-cols-2 gap-1.5 text-xs md:text-sm font-bold">
-            <button onclick="showMovesMenu()" class="bg-rose-600 hover:bg-rose-500 text-white py-1.5 px-2 border-2 border-white uppercase">⚔️ Chọn Chiêu</button>
-            <button onclick="openBagModal(true)" class="bg-amber-400 hover:bg-amber-300 text-stone-900 py-1.5 px-2 border-2 border-white uppercase">🎒 Túi Đồ</button>
-            <button onclick="openPartyModal(true)" class="bg-sky-600 hover:bg-sky-500 text-white py-1.5 px-2 border-2 border-white uppercase">👥 Đổi Linh Thể</button>
-            <button onclick="playerRun()" class="bg-stone-600 hover:bg-stone-500 text-white py-1.5 px-2 border-2 border-white uppercase">🏃 Rút Lui</button>
+          <div id="battle-main-menu" class="md:col-span-7 grid grid-cols-2 gap-2 text-sm md:text-base font-bold">
+            <button onclick="showMovesMenu()" class="bg-rose-600 hover:bg-rose-500 text-white py-2 px-2.5 border-2 border-white uppercase">⚔️ Chọn Chiêu</button>
+            <button onclick="openBagModal(true)" class="bg-amber-400 hover:bg-amber-300 text-stone-900 py-2 px-2.5 border-2 border-white uppercase">🎒 Túi Đồ</button>
+            <button onclick="openPartyModal(true)" class="bg-sky-600 hover:bg-sky-500 text-white py-2 px-2.5 border-2 border-white uppercase">👥 Đổi Linh Thể</button>
+            <button onclick="playerRun()" class="bg-stone-600 hover:bg-stone-500 text-white py-2 px-2.5 border-2 border-white uppercase">🏃 Rút Lui</button>
           </div>
 
-          <div id="battle-moves-menu" class="hidden md:col-span-7 grid grid-cols-2 gap-1 text-xs font-bold"></div>
+          <div id="battle-moves-menu" class="hidden md:col-span-7 grid grid-cols-2 gap-1.5 text-xs md:text-sm font-bold"></div>
         </div>
       </div>
 
       <!-- 3. MODAL BẢNG THÔNG SỐ ĐỘI HÌNH & CẤP ĐỘ -->
-      <div id="party-modal" class="hidden absolute inset-0 z-30 bg-[#18181B]/95 p-3 md:p-4 flex flex-col justify-between text-white">
-        <div class="flex justify-between items-center border-b-2 border-sky-400 pb-1.5">
-          <h3 class="font-jp text-base md:text-lg font-bold text-sky-300">📊 BẢNG CHỈ SỐ & CẤP ĐỘ ĐỘI HÌNH</h3>
-          <button onclick="closeModals()" class="bg-red-600 px-2.5 py-0.5 font-bold border-2 border-white text-xs md:text-sm">X</button>
+      <div id="party-modal" class="hidden absolute inset-0 z-30 bg-[#18181B]/95 p-4 md:p-5 flex flex-col justify-between text-white">
+        <div class="flex justify-between items-center border-b-2 border-sky-400 pb-2">
+          <h3 class="font-jp text-lg md:text-xl font-bold text-sky-300">📊 BẢNG CHỈ SỐ & CẤP ĐỘ ĐỘI HÌNH</h3>
+          <button onclick="closeModals()" class="bg-red-600 px-3 py-0.5 font-bold border-2 border-white text-sm">X</button>
         </div>
 
-        <div class="overflow-x-auto overflow-y-auto max-h-[195px] border-2 border-stone-600 bg-stone-900 my-1">
+        <div class="overflow-x-auto overflow-y-auto max-h-[240px] md:max-h-[300px] border-2 border-stone-600 bg-stone-900 my-2">
           <table class="w-full text-left border-collapse text-xs md:text-sm">
             <thead>
-              <tr class="bg-sky-950 text-amber-300 border-b-2 border-stone-600 uppercase text-[11px] md:text-xs">
-                <th class="p-1.5">Vị Trí</th>
-                <th class="p-1.5">Linh Thể</th>
-                <th class="p-1.5 text-center">Cấp / EXP</th>
-                <th class="p-1.5 text-center">HP</th>
-                <th class="p-1.5 text-center">ATK</th>
-                <th class="p-1.5 text-center">DEF</th>
-                <th class="p-1.5 text-center">SPD</th>
-                <th class="p-1.5 text-center">Đổi Chỗ</th>
+              <tr class="bg-sky-950 text-amber-300 border-b-2 border-stone-600 uppercase text-xs">
+                <th class="p-2">Vị Trí</th>
+                <th class="p-2">Linh Thể</th>
+                <th class="p-2 text-center">Cấp / EXP</th>
+                <th class="p-2 text-center">HP</th>
+                <th class="p-2 text-center">ATK</th>
+                <th class="p-2 text-center">DEF</th>
+                <th class="p-2 text-center">SPD</th>
+                <th class="p-2 text-center">Đổi Chỗ</th>
               </tr>
             </thead>
             <tbody id="party-table-body" class="divide-y divide-stone-700"></tbody>
           </table>
         </div>
 
-        <div id="party-member-detail" class="bg-stone-800 border-2 border-amber-300 p-2 text-xs leading-snug">
+        <div id="party-member-detail" class="bg-stone-800 border-2 border-amber-300 p-2.5 text-xs md:text-sm leading-snug">
           Bấm vào một hàng trong bảng để xem chiêu thức & Tuyệt Kỹ Cộng Hưởng.
         </div>
       </div>
 
       <!-- 4. MODAL TÚI ĐỒ & TRANG BỊ THẦN ẤN (BAG) -->
-      <div id="bag-modal" class="hidden absolute inset-0 z-30 bg-black/90 p-3 md:p-4 flex flex-col justify-between text-white">
+      <div id="bag-modal" class="hidden absolute inset-0 z-30 bg-black/90 p-4 md:p-5 flex flex-col justify-between text-white">
         <div class="flex justify-between items-center border-b-2 border-stone-600 pb-2">
-          <h3 class="font-jp text-lg md:text-xl font-bold text-amber-300">🎒 TÚI ĐỒ & NGŨ THẦN ẤN</h3>
-          <button onclick="closeModals()" class="bg-red-600 px-2.5 py-0.5 font-bold border-2 border-white">X</button>
+          <h3 class="font-jp text-lg md:text-2xl font-bold text-amber-300">🎒 TÚI ĐỒ & NGŨ THẦN ẤN</h3>
+          <button onclick="closeModals()" class="bg-red-600 px-3 py-0.5 font-bold border-2 border-white">X</button>
         </div>
 
-        <div id="bag-notice" class="hidden bg-sky-950 border-2 border-sky-400 p-2 text-xs md:text-sm text-sky-100 leading-snug"></div>
+        <div id="bag-notice" class="hidden bg-sky-950 border-2 border-sky-400 p-2.5 text-xs md:text-sm text-sky-100 leading-snug"></div>
 
-        <div id="bag-list" class="space-y-2 my-auto overflow-y-auto max-h-[220px] py-1"></div>
-        <p id="bag-resonance-hint" class="text-xs text-amber-200 text-center">
+        <div id="bag-list" class="space-y-2.5 my-auto overflow-y-auto max-h-[280px] md:max-h-[340px] py-1"></div>
+        <p id="bag-resonance-hint" class="text-xs md:text-sm text-amber-200 text-center">
           Trang bị 2 Thần Ấn cho Ame sẽ kích hoạt thêm Tuyệt Kỹ Cộng Hưởng thứ 5!
         </p>
       </div>
 
       <!-- 5. MODAL ỨNG DỤNG YŌKAIDEX TRÊN ĐIỆN THOẠI -->
-      <div id="yokaidex-modal" class="hidden absolute inset-0 z-40 bg-[#DC2626] p-3 flex flex-col text-white">
-        <div class="flex items-center justify-between border-b-4 border-stone-900 pb-1.5 mb-2">
+      <div id="yokaidex-modal" class="hidden absolute inset-0 z-40 bg-[#DC2626] p-3.5 md:p-4 flex flex-col text-white">
+        <div class="flex items-center justify-between border-b-4 border-stone-900 pb-2 mb-2">
           <div class="flex items-center gap-2">
-            <span class="w-3.5 h-3.5 rounded-full bg-cyan-300 border-2 border-white inline-block"></span>
-            <h3 class="font-jp text-sm md:text-base font-bold text-amber-300 tracking-wide">
+            <span class="w-4 h-4 rounded-full bg-cyan-300 border-2 border-white inline-block"></span>
+            <h3 class="font-jp text-base md:text-lg font-bold text-amber-300 tracking-wide">
               📱 YŌKAIDEX (<span id="ydex-progress">0/16</span>)
             </h3>
           </div>
-          <div class="flex items-center gap-1">
-            <button onclick="filterYokaidex('all')" class="ydex-filter px-2 py-0.5 bg-amber-300 text-stone-900 font-bold text-xs border border-stone-900 uppercase">Tất cả</button>
-            <button onclick="filterYokaidex('kami')" class="ydex-filter px-2 py-0.5 bg-white text-stone-900 font-bold text-xs border border-stone-900 uppercase">Kami</button>
-            <button onclick="filterYokaidex('yokai')" class="ydex-filter px-2 py-0.5 bg-white text-stone-900 font-bold text-xs border border-stone-900 uppercase">Yokai</button>
-            <button onclick="closeModals()" class="ml-1 bg-stone-900 text-white px-2 py-0.5 font-bold text-xs border border-white">Tắt</button>
+          <div class="flex items-center gap-1.5">
+            <button onclick="filterYokaidex('all')" class="ydex-filter px-2.5 py-0.5 bg-amber-300 text-stone-900 font-bold text-xs md:text-sm border border-stone-900 uppercase">Tất cả</button>
+            <button onclick="filterYokaidex('kami')" class="ydex-filter px-2.5 py-0.5 bg-white text-stone-900 font-bold text-xs md:text-sm border border-stone-900 uppercase">Kami</button>
+            <button onclick="filterYokaidex('yokai')" class="ydex-filter px-2.5 py-0.5 bg-white text-stone-900 font-bold text-xs md:text-sm border border-stone-900 uppercase">Yokai</button>
+            <button onclick="closeModals()" class="ml-1 bg-stone-900 text-white px-2.5 py-0.5 font-bold text-xs md:text-sm border border-white">Tắt</button>
           </div>
         </div>
 
-        <div class="bg-[#18181B] border-2 border-amber-300 p-1.5 mb-2 text-xs text-sky-100 leading-snug">
+        <div class="bg-[#18181B] border-2 border-amber-300 p-2 mb-2.5 text-xs md:text-sm text-sky-100 leading-snug">
           <strong class="text-rose-400">Ame 🎀:</strong> <span id="ydex-ame-quote"></span>
         </div>
 
-        <div class="grid grid-cols-12 gap-2.5 flex-1 overflow-hidden">
-          <div id="ydex-list" class="col-span-5 bg-[#18181B] border-2 border-stone-900 p-1.5 overflow-y-auto space-y-1.5"></div>
+        <div class="grid grid-cols-12 gap-3 flex-1 overflow-hidden">
+          <div id="ydex-list" class="col-span-5 bg-[#18181B] border-2 border-stone-900 p-2 overflow-y-auto space-y-1.5"></div>
 
-          <div class="col-span-7 bg-[#E5EAD7] text-stone-900 border-2 border-stone-900 p-2 overflow-y-auto space-y-2 text-xs">
-            <div class="flex gap-2 items-center bg-white p-2 border-2 border-stone-900">
-              <div class="w-14 h-14 border-2 border-stone-900 shrink-0 bg-stone-900 flex items-center justify-center overflow-hidden relative">
+          <div class="col-span-7 bg-[#E5EAD7] text-stone-900 border-2 border-stone-900 p-2.5 md:p-3 overflow-y-auto space-y-2.5 text-xs md:text-sm">
+            <div class="flex gap-2.5 items-center bg-white p-2.5 border-2 border-stone-900">
+              <div class="w-16 h-16 md:w-20 md:h-20 border-2 border-stone-900 shrink-0 bg-stone-900 flex items-center justify-center overflow-hidden relative">
                 <img id="ydex-img" src="" alt="" class="w-full h-full object-cover">
-                <span id="ydex-unknown-icon" class="hidden text-amber-300 font-jp font-bold text-xl">???</span>
+                <span id="ydex-unknown-icon" class="hidden text-amber-300 font-jp font-bold text-2xl">???</span>
               </div>
               <div class="min-w-0">
-                <div class="flex items-center gap-1 flex-wrap">
-                  <span id="ydex-num" class="bg-stone-900 text-amber-300 px-1 font-bold text-xs">#001</span>
-                  <span id="ydex-status-badge" class="bg-stone-600 text-white px-1 font-bold text-[10px]">🔒 CHƯA GẶP</span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span id="ydex-num" class="bg-stone-900 text-amber-300 px-1.5 font-bold text-xs">#001</span>
+                  <span id="ydex-status-badge" class="bg-stone-600 text-white px-1.5 font-bold text-[11px]">🔒 CHƯA GẶP</span>
                 </div>
-                <p id="ydex-kanji" class="font-jp text-red-700 font-bold text-xs mt-0.5"></p>
-                <h4 id="ydex-name" class="font-jp font-bold text-sm md:text-base leading-tight truncate"></h4>
-                <p class="text-[11px] text-stone-600">Hệ: <strong id="ydex-element" class="text-red-700"></strong></p>
+                <p id="ydex-kanji" class="font-jp text-red-700 font-bold text-xs md:text-sm mt-0.5"></p>
+                <h4 id="ydex-name" class="font-jp font-bold text-base md:text-lg leading-tight truncate"></h4>
+                <p class="text-xs text-stone-600">Hệ: <strong id="ydex-element" class="text-red-700"></strong></p>
               </div>
             </div>
 
-            <div id="ydex-stats-box" class="bg-stone-900 text-amber-300 p-1.5 border-2 border-stone-900 font-bold text-center text-[11px]">
+            <div id="ydex-stats-box" class="bg-stone-900 text-amber-300 p-2 border-2 border-stone-900 font-bold text-center text-xs">
               HP: ??? | ATK: ??? | DEF: ??? | SPD: ???
             </div>
 
-            <div class="bg-white p-2 border-2 border-stone-900">
-              <p class="font-bold uppercase text-[11px] bg-stone-900 text-amber-300 px-1.5 inline-block mb-1">📖 Dữ liệu nghiên cứu</p>
+            <div class="bg-white p-2.5 border-2 border-stone-900">
+              <p class="font-bold uppercase text-xs bg-stone-900 text-amber-300 px-1.5 inline-block mb-1">📖 Dữ liệu nghiên cứu</p>
               <p id="ydex-lore" class="leading-snug text-stone-800"></p>
             </div>
 
-            <div class="bg-white p-2 border-2 border-stone-900">
-              <p class="font-bold uppercase text-[11px] bg-red-600 text-white px-1.5 inline-block mb-1">⚔️ Bộ Chiêu Thức</p>
-              <div id="ydex-moves" class="grid grid-cols-1 gap-1"></div>
+            <div class="bg-white p-2.5 border-2 border-stone-900">
+              <p class="font-bold uppercase text-xs bg-red-600 text-white px-1.5 inline-block mb-1">⚔️ Bộ Chiêu Thức</p>
+              <div id="ydex-moves" class="grid grid-cols-1 gap-1.5"></div>
             </div>
           </div>
         </div>
@@ -297,24 +297,24 @@
 
       <!-- 6. MÀN HÌNH HOÀN THÀNH GAME (ENDING & MỞ KHÓA SHINTO-DEX) -->
       <div id="ending-screen" class="hidden absolute inset-0 z-30 bg-[#18181B]/95 text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <div class="px-3 py-1 bg-emerald-500 text-stone-900 font-bold uppercase border-2 border-white">
+        <div class="px-3.5 py-1 bg-emerald-500 text-stone-900 font-bold uppercase border-2 border-white">
           ★ TRUE ENDING • ĐÃ MỞ KHÓA SHINTO-DEX ★
         </div>
         <h2 class="font-jp text-3xl md:text-4xl font-bold text-amber-300">Trở Về Nhân Giới Cùng Lời Hứa!</h2>
-        <p class="text-stone-200 text-base md:text-lg max-w-md leading-snug">
+        <p class="text-stone-200 text-base md:text-xl max-w-lg leading-snug">
           Bạn và <strong class="text-sky-300">Ame</strong> đã thu thập đủ <strong>Ngũ Thần Ấn</strong> và mở cánh cổng Torii trở về Nhân Giới. Trang <strong class="text-amber-300">Shinto-Dex</strong> đã được mở khóa hoàn toàn! 🍰🎶
         </p>
         <div class="pt-2 flex flex-wrap justify-center gap-4">
-          <a href="dex.html" class="pixel-btn px-5 py-2.5 bg-amber-300 text-stone-900 font-bold uppercase">▶ Mở Shinto-Dex</a>
-          <button onclick="resetGame()" class="pixel-btn px-5 py-2.5 bg-rose-500 text-white font-bold uppercase">Chơi Lại</button>
+          <a href="dex.html" class="pixel-btn px-6 py-2.5 bg-amber-300 text-stone-900 font-bold uppercase text-lg">▶ Mở Shinto-Dex</a>
+          <button onclick="resetGame()" class="pixel-btn px-6 py-2.5 bg-rose-500 text-white font-bold uppercase text-lg">Chơi Lại</button>
         </div>
       </div>
 
     </div>
 
     <!-- HƯỚNG DẪN & BÀN PHÍM ẢO -->
-    <div class="w-full max-w-[640px] mt-4 bg-white p-4 pixel-box flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="text-stone-700 text-base space-y-1">
+    <div class="w-full max-w-[840px] mt-3 bg-white p-3.5 md:p-4 pixel-box flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="text-stone-700 text-base md:text-lg space-y-1">
         <p><strong>🎮 Di chuyển:</strong> Phím <strong>Mũi tên / WASD</strong> | <strong>Tương tác / Vào Đền:</strong> <strong>Space / A</strong>.</p>
         <p id="quest-hint" class="text-red-700 font-bold">🎯 Nhiệm vụ: Khám phá ngôi đền và tiến tới Chính Điện phía Bắc.</p>
       </div>
