@@ -3350,7 +3350,7 @@ function grantExpToMember(member, amount, levelUps, maxLevel = 99) {
 }
 
 function handleBattleVictory() {
-  const expGain = currentBattle.type === 'GYM' ? 300 : (90 + currentBattle.enemy.level * 12);
+  const expGain = currentBattle.type === 'GYM' ? 100 : (35 + currentBattle.enemy.level * 5);
   const levelUps = [];
   const ameCap = getAmeLevelCap();
   let extraNote = '';
