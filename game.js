@@ -572,7 +572,11 @@ function generateSpiritMap() {
   for (let c = 18; c <= 25; c++) { map[8][c] = 1; map[16][c] = 1; }
   for (let r = 2; r <= 7; r++) { map[r][10] = 1; map[r][18] = 1; }
 
+  // Đèn đá hồi phục HP (4)
   map[18][12] = 4; map[18][16] = 4; map[10][14] = 4;
+
+  // Bệ Thỉnh Bùa Ofuda miễn phí (7) ở Quảng trường Nam & Giao lộ Trung tâm
+  map[18][13] = 7; map[10][13] = 7;
 
   GYM_LEADERS.forEach(gym => {
     map[gym.entranceY][gym.entranceX] = 5;
@@ -708,6 +712,17 @@ const ameNPC = { x: 14, y: 17, joined: false };
 
 function getDefeatedGymsCount() {
   return GYM_LEADERS.filter(g => g.defeated).length;
+}
+
+// ==========================================
+// TRẦN CẤP ĐỘ CỦA AME THEO SỐ THẦN ẤN
+// 0 Ấn: Lv.10 | 1 Ấn: Lv.13 | 2 Ấn: Lv.16
+// 3 Ấn: Lv.19 | 4 Ấn: Lv.22 | 5 Ấn: Lv.25
+// ==========================================
+function getAmeLevelCap() {
+  const count = getDefeatedGymsCount();
+  const LEVEL_CAPS = [10, 13, 16, 19, 22, 25];
+  return LEVEL_CAPS[Math.min(count, LEVEL_CAPS.length - 1)];
 }
 
 function checkSaveAvailability() {
@@ -1009,6 +1024,15 @@ function drawGame() {
         ctx.fillStyle = '#38BDF8';
         ctx.fillRect(px + 8, py + 10, 16, 12);
         drawTileAuraRing(px, py, '#38BDF8');
+      } else if (tile === 7) {
+        // Bệ Thỉnh Bùa Ofuda miễn phí
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(px + 5, py + 16, TILE_SIZE - 10, 12);
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(px + 10, py + 4, 12, 16);
+        ctx.fillStyle = '#DC2626';
+        ctx.fillRect(px + 13, py + 7, 6, 9);
+        drawTileAuraRing(px, py, '#FACC15');
       }
     }
   }
@@ -1251,7 +1275,7 @@ function movePlayer(dx, dy) {
 
   if (nextY >= 0 && nextY < map.length && nextX >= 0 && nextX < map[0].length) {
     const tile = map[nextY][nextX];
-    if (tile !== 1 && tile !== 3 && tile !== 4 && tile !== 5) {
+    if (tile !== 1 && tile !== 3 && tile !== 4 && tile !== 5 && tile !== 7) {
       player.prevX = player.x; player.prevY = player.y;
       player.x = nextX; player.y = nextY;
       updateHUD();
@@ -1295,12 +1319,38 @@ function meetAme() {
   updateHUD();
   drawGame();
 
-  document.getElementById('quest-hint').textContent = '🎯 Nhiệm vụ: Bắt Yokai quanh các đền thờ & bước vào 5 Ngôi Đền để xin Thần Ấn!';
+  document.getElementById('quest-hint').textContent = '🎯 Nhiệm vụ: Bắt Yokai quanh các đền thờ (ghé Bệ Thỉnh Bùa vàng để lấy thêm bùa) & xin đủ 5 Thần Ấn!';
 
   queueDialogues([
     { speaker: 'Ame 🎀', text: AME_DIALOGUES.meetPart1 },
     { speaker: 'Ame 🎀', text: AME_DIALOGUES.meetPart2 }
   ]);
+}
+
+function supplyCaptureTalismans() {
+  if (!ameNPC.joined) {
+    queueDialogues([{ speaker: 'Bệ Thỉnh Bùa Cổ', text: 'Bệ đá khắc ấn chú thu phục Yokai. Hãy nói chuyện với cô gái tóc xanh phía trước để nhận túi đựng bùa trước đã!' }]);
+    return;
+  }
+
+  const targetOfuda = 10;
+  let ofuda = player.bag.find(i => i.id === 'ofuda' || i.type === 'catch');
+  if (!ofuda) {
+    ofuda = { id: 'ofuda', name: 'Lá Bùa Ofuda', type: 'catch', count: 0, desc: 'Ném ra để thu phục Yokai/Kami hoang dã vào đội hình.' };
+    player.bag.push(ofuda);
+  }
+
+  if (ofuda.count < targetOfuda) {
+    const added = targetOfuda - ofuda.count;
+    ofuda.count = targetOfuda;
+    queueDialogues([
+      { speaker: 'Bệ Thỉnh Bùa Ofuda 🧿', text: `Linh khí hội tụ! Bạn được cấp thêm ${added} Lá Bùa Ofuda (Hiện có: ${ofuda.count} lá). Hãy dùng chúng để thu phục Yokai trong bụi cỏ!` }
+    ]);
+  } else {
+    queueDialogues([
+      { speaker: 'Bệ Thỉnh Bùa Ofuda 🧿', text: `Túi của bạn đã đầy đủ ${ofuda.count} Lá Bùa Ofuda rồi! Hãy ra bụi cỏ tìm Yokai đồng hành nhé.` }
+    ]);
+  }
 }
 
 function handleInteract() {
@@ -1338,6 +1388,11 @@ function handleInteract() {
 
   if (map[checkY]) {
     const tile = map[checkY][checkX];
+
+    if (tile === 7) {
+      supplyCaptureTalismans();
+      return;
+    }
 
     if (currentRealm === 'SPIRIT' && tile === 5) {
       if (!ameNPC.joined) {
@@ -1489,7 +1544,7 @@ function renderPhoneQuestTab() {
     } else {
       const ame = player.party.find(m => m.isAme);
       const eqCount = ame?.equippedIds?.length || 0;
-      ameNoteEl.textContent = `Mở Tab [🗺️ Bản Đồ] để xem vị trí các ngôi đền màu sắc nhé! Hiện Ame đang đeo ${eqCount}/2 Thần Ấn — nhớ vào Túi Đồ trang bị Ấn để mở Tuyệt Kỹ Cộng Hưởng!`;
+      ameNoteEl.textContent = `Hiện cấp tối đa của Ame là Lv.${getAmeLevelCap()} (${defeatedCount}/5 Thần Ấn) và đang đeo ${eqCount}/2 Ấn. Hãy ghé Bệ Thỉnh Bùa (ô vàng) để lấy thêm Lá Bùa Ofuda bắt Yokai nhé!`;
     }
   }
 }
@@ -1515,7 +1570,7 @@ function renderPhoneMapTab() {
   } else if (currentRealm === 'SPIRIT') {
     const reg = getSpiritRegionInfo(player.x, player.y);
     if (regionNameEl) regionNameEl.textContent = reg.name;
-    if (regionDescEl) regionDescEl.textContent = `${reg.envDesc} (Yokai đặc trưng: ${reg.specialtyText}).`;
+    if (regionDescEl) regionDescEl.textContent = `${reg.envDesc} (Yokai đặc trưng: ${reg.specialtyText}). Ô vàng sáng là Bệ Thỉnh Bùa Ofuda.`;
   } else if (shrineTheme) {
     if (regionNameEl) regionNameEl.textContent = shrineTheme.name;
     if (regionDescEl) regionDescEl.textContent = shrineTheme.envDesc;
@@ -1535,6 +1590,7 @@ function renderPhoneMapTab() {
       else if (tile === 3) color = '#DC2626';
       else if (tile === 4) color = '#4ADE80';
       else if (tile === 6) color = '#38BDF8';
+      else if (tile === 7) color = '#FACC15';
       else if (tile === 5) {
         const gym = GYM_LEADERS.find(g => g.entranceX === c && g.entranceY === r);
         color = gym ? (gym.defeated ? '#64748B' : gym.color) : '#F59E0B';
@@ -1543,7 +1599,7 @@ function renderPhoneMapTab() {
       mCtx.fillStyle = color;
       mCtx.fillRect(c * cellW, r * cellH, Math.ceil(cellW), Math.ceil(cellH));
 
-      if (tile === 5 || tile === 3) {
+      if (tile === 5 || tile === 3 || tile === 7) {
         mCtx.strokeStyle = '#FFFFFF';
         mCtx.lineWidth = 1.5;
         mCtx.strokeRect(c * cellW + 0.5, r * cellH + 0.5, cellW - 1, cellH - 1);
@@ -1609,6 +1665,7 @@ function openPartyModal(fromBattle = false) {
 function renderPartyStatsTable() {
   const tbody = document.getElementById('party-table-body');
   tbody.innerHTML = '';
+  const ameCap = getAmeLevelCap();
 
   player.party.forEach((member, idx) => {
     const baseAtk = member.isAme ? member.baseAtk : member.atk;
@@ -1623,7 +1680,11 @@ function renderPartyStatsTable() {
     if (idx === 0) slotTag = '<span class="bg-sky-600 text-white px-1.5 py-0.5 text-[10px] font-bold">VT 1</span>';
     else if (idx === 1) slotTag = '<span class="bg-amber-400 text-stone-900 px-1.5 py-0.5 text-[10px] font-bold">VT 2</span>';
 
-    const expPct = Math.min(100, Math.floor((member.exp / member.maxExp) * 100));
+    const isAtCap = member.isAme && member.level >= ameCap;
+    const expPct = isAtCap ? 100 : Math.min(100, Math.floor((member.exp / member.maxExp) * 100));
+    const lvLabel = member.isAme ? `Lv.${member.level}/${ameCap}` : `Lv.${member.level}`;
+    const expLabel = isAtCap ? 'MAX (Trần Ấn)' : `${member.exp}/${member.maxExp}`;
+
     const tr = document.createElement('tr');
     tr.className = `cursor-pointer hover:bg-stone-800 ${selectedPartyDetailIdx === idx ? 'bg-sky-950/70' : ''}`;
     tr.onclick = () => selectPartyDetail(idx);
@@ -1632,11 +1693,11 @@ function renderPartyStatsTable() {
       <td class="p-1.5 whitespace-nowrap">${slotTag}</td>
       <td class="p-1.5 font-bold text-amber-300 whitespace-nowrap">${member.name}</td>
       <td class="p-1.5 text-center whitespace-nowrap">
-        <div class="font-bold text-white">Lv.${member.level}</div>
+        <div class="font-bold text-white">${lvLabel}</div>
         <div class="w-14 h-1.5 bg-stone-700 mx-auto mt-0.5 border border-stone-500">
-          <div class="h-full bg-sky-400" style="width:${expPct}%"></div>
+          <div class="h-full ${isAtCap ? 'bg-amber-400' : 'bg-sky-400'}" style="width:${expPct}%"></div>
         </div>
-        <div class="text-[9px] text-stone-400">${member.exp}/${member.maxExp}</div>
+        <div class="text-[9px] ${isAtCap ? 'text-amber-300' : 'text-stone-400'}">${expLabel}</div>
       </td>
       <td class="p-1.5 text-center font-bold ${member.hp > 0 ? 'text-emerald-400' : 'text-rose-500'} whitespace-nowrap">${member.hp}/${member.maxHp}</td>
       <td class="p-1.5 text-center font-bold text-rose-300 whitespace-nowrap">${totalAtk}${bonusAtk > 0 ? `<span class="text-[10px] text-amber-300">(+${bonusAtk})</span>` : ''}</td>
@@ -1666,10 +1727,11 @@ function selectPartyDetail(idx) {
     ? (member.equippedIds.length > 0 ? member.equippedIds.map(id => SACRED_SEALS[id].name).join(' + ') : 'Chưa đeo Thần Ấn nào')
     : 'Linh thể đồng hành';
 
+  const lvText = member.isAme ? `Lv.${member.level}/${getAmeLevelCap()}` : `Lv.${member.level}`;
   const detailEl = document.getElementById('party-member-detail');
   detailEl.innerHTML = `
     <div class="flex flex-wrap justify-between items-center gap-1 mb-1">
-      <strong class="text-amber-300">${member.name} (Lv.${member.level})</strong>
+      <strong class="text-amber-300">${member.name} (${lvText})</strong>
       <span class="text-[11px] text-rose-300">Trang bị: ${equippedText}</span>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px]">
@@ -2134,6 +2196,8 @@ function updateBattleUI() {
     }
   }
 
+  const ameCap = getAmeLevelCap();
+
   for (let s = 0; s < 2; s++) {
     const slotContainer = document.getElementById(`ally-slot-${s}`);
     if (!slotContainer) continue;
@@ -2150,11 +2214,12 @@ function updateBattleUI() {
     slotContainer.classList.toggle('ring-4', isCommanding);
     slotContainer.classList.toggle('ring-amber-300', isCommanding);
 
+    const isAtCap = ally.isAme && ally.level >= ameCap;
     document.getElementById(`player-name-${s}`).textContent = ally.name;
-    document.getElementById(`player-lv-${s}`).textContent = `Lv.${ally.level}`;
+    document.getElementById(`player-lv-${s}`).textContent = ally.isAme ? `Lv.${ally.level}/${ameCap}` : `Lv.${ally.level}`;
     document.getElementById(`player-hp-${s}`).textContent = `${Math.max(0, ally.hp)}/${ally.maxHp}`;
     document.getElementById(`player-hp-bar-${s}`).style.width = `${Math.max(0, (ally.hp / ally.maxHp) * 100)}%`;
-    document.getElementById(`player-exp-${s}`).textContent = `${ally.exp}/${ally.maxExp}`;
+    document.getElementById(`player-exp-${s}`).textContent = isAtCap ? 'MAX' : `${ally.exp}/${ally.maxExp}`;
 
     const ameCanvas = document.getElementById(`battle-ame-canvas-${s}`);
     const allyImg = document.getElementById(`battle-ally-img-${s}`);
@@ -2695,29 +2760,69 @@ function handlePartyDefeat() {
   }, 1500);
 }
 
+function grantExpToMember(member, amount, levelUps, maxLevel = 99) {
+  if (!member || amount <= 0) return;
+  if (member.level >= maxLevel) {
+    member.exp = 0;
+    return;
+  }
+
+  member.exp += amount;
+  while (member.exp >= member.maxExp && member.level < maxLevel) {
+    member.level++;
+    member.exp -= member.maxExp;
+    member.maxExp = Math.floor(member.maxExp * 1.15);
+    member.maxHp += 22;
+    member.hp = member.maxHp;
+    if (member.isAme) { member.baseAtk += 5; member.baseDef += 4; }
+    else { member.atk += 5; member.def += 4; }
+    member.spd += 2;
+    levelUps.push(`${member.name} Lv.${member.level}${member.isAme && member.level >= maxLevel ? ' [Trần]' : ''}`);
+  }
+
+  if (member.level >= maxLevel) {
+    member.exp = 0;
+  }
+}
+
 function handleBattleVictory() {
   const expGain = currentBattle.type === 'GYM' ? 300 : 100;
   const levelUps = [];
+  const ameCap = getAmeLevelCap();
+  let extraNote = '';
 
-  currentBattle.activeSlotIndices.forEach(pIdx => {
-    const member = player.party[pIdx];
-    if (!member) return;
-    member.exp += expGain;
-    while (member.exp >= member.maxExp) {
-      member.level++;
-      member.exp -= member.maxExp;
-      member.maxExp = Math.floor(member.maxExp * 1.15);
-      member.maxHp += 22;
-      member.hp = member.maxHp;
-      if (member.isAme) { member.baseAtk += 5; member.baseDef += 4; }
-      else { member.atk += 5; member.def += 4; }
-      member.spd += 2;
-      levelUps.push(`${member.name} Lv.${member.level}`);
+  const activeMembers = currentBattle.activeSlotIndices
+    .map(pIdx => player.party[pIdx])
+    .filter(Boolean);
+
+  const yokaiAllies = player.party.filter(m => !m.isAme);
+  let divertedExpForYokai = 0;
+
+  activeMembers.forEach(member => {
+    if (member.isAme) {
+      if (member.level >= ameCap) {
+        member.exp = 0;
+        divertedExpForYokai += expGain;
+      } else {
+        grantExpToMember(member, expGain, levelUps, ameCap);
+      }
+    } else {
+      grantExpToMember(member, expGain, levelUps, 99);
     }
   });
 
+  if (divertedExpForYokai > 0) {
+    if (yokaiAllies.length > 0) {
+      const bonusEach = Math.max(1, Math.floor(divertedExpForYokai / yokaiAllies.length));
+      yokaiAllies.forEach(yokai => grantExpToMember(yokai, bonusEach, levelUps, 99));
+      extraNote = ` 🔒 Ame chạm trần Lv.${ameCap}, dồn +${divertedExpForYokai} EXP sang Yokai!`;
+    } else {
+      extraNote = ` 🔒 Ame đã chạm trần Lv.${ameCap} — hãy bắt Yokai để nhận EXP!`;
+    }
+  }
+
   updateBattleUI();
-  let msg = `🎉 Chiến thắng! Đội tham chiến nhận +${expGain} EXP!`;
+  let msg = `🎉 Chiến thắng! Nhận +${expGain} EXP!${extraNote}`;
   if (levelUps.length > 0) msg += ` ⬆️ LÊN CẤP: ${levelUps.join(', ')}!`;
   document.getElementById('battle-log').textContent = msg;
 
@@ -2733,14 +2838,15 @@ function handleBattleVictory() {
     setTimeout(() => {
       endBattle();
       const count = getDefeatedGymsCount();
+      const newCap = getAmeLevelCap();
       if (count >= 5) {
         document.getElementById('quest-hint').textContent = '✨ Đã đủ Ngũ Thần Ấn! Hãy tiến lên Cổng Torii cực Bắc ở Linh Giới để trở về Nhân Giới!';
       } else {
-        document.getElementById('quest-hint').textContent = `🎯 Nhiệm vụ: Đã thu thập ${count}/5 Thần Ấn. Mở [Túi Đồ] để trang bị cho Ame!`;
+        document.getElementById('quest-hint').textContent = `🎯 Nhiệm vụ: Đã thu thập ${count}/5 Thần Ấn (Trần cấp Ame mở lên Lv.${newCap}). Mở [Túi Đồ] để trang bị!`;
       }
       queueDialogues([
         { speaker: gym.name, text: gym.winText },
-        { speaker: 'Nhận Thần Ấn!', text: `Bạn nhận được [${seal.name}]! Mở [Túi Đồ] để trang bị cho Ame (đeo đủ 2 ấn sẽ mở Tuyệt Kỹ Cộng Hưởng).` }
+        { speaker: 'Nhận Thần Ấn!', text: `Bạn nhận được [${seal.name}]! Giới hạn cấp độ của Ame đã mở khóa lên Lv.${newCap}.` }
       ]);
     }, 1600);
   } else {
