@@ -116,7 +116,7 @@ const shintoEntities = [
     element: 'Vật Lý / Lôi',
     image: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=600&q=80',
     summary: 'Loài quỷ khổng lồ sừng nhọn sử dụng chùy sắt Kanabō.',
-    details: 'Hung dữ và sở hữu sức mạnh thể chất áp đảo, Oni chuyên dùng chùy gai và lôi khí để nghiền nát lớp giáp dày của đối phương.',
+    details: 'Thường có ngoại hình hung tợn, dữ dằn với cặp sừng trên đầu, móng vuốt sắc nhọn, màu da không cố định (thường là màu đỏ), nửa dưới quấn da động vật và tay cầm một loại chùy tên Kim Bổng. Dù có những loài Oni làm hại con người, phổ biến nhất vẫn là các con quỷ cai quản và trừng phạt tội lỗi dưới địa ngục — từng con được chia thành các nhánh tượng trưng cho dục vọng của con người.',
     stats: { hp: 175, atk: 28, def: 16, spd: 14 },
     moves: [
       { name: 'Chùy Sắt Kanabō', type: 'Vật Lý', power: 45, effect: 'damage', desc: 'Vung chùy gai đập mạnh gây sát thương vật lý lớn.' },
@@ -133,7 +133,7 @@ const shintoEntities = [
     element: 'Thủy / Vật Lý',
     image: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80',
     summary: 'Hà Đồng sống ở sông suối, mê đấu Sumo và giữ đĩa nước trên đầu.',
-    details: 'Tinh nghịch nhưng rất coi trọng lễ nghi cúi chào. Sức mạnh của Kappa nằm ở đĩa nước trên đỉnh đầu và kỹ thuật vật Sumo bền bỉ.',
+    details: 'Một loài thủy quái mang hình dáng đứa trẻ 5–6 tuổi với nước da màu xanh lá bất thường, tay chân có màng và móng vuốt, sau lưng mang mai rùa, toàn thân có mùi tanh tưởi như cá và trên đầu có chiếc đĩa luôn chứa nước (tương truyền nếu nước khô hoặc đĩa bị nứt thì Kappa sẽ chết). Chúng rất gian manh, thích quậy phá trêu chọc và hay tấn công bằng cách dìm người xuống nước — nạn nhân chủ yếu là trẻ em chơi ở kênh, suối, ao, hồ — dù vẫn có những truyền thuyết mô tả Kappa là loài lành tính.',
     stats: { hp: 170, atk: 20, def: 24, spd: 16 },
     moves: [
       { name: 'Vật Sumo Bờ Sông', type: 'Vật Lý', power: 40, scaleDef: 0.5, effect: 'damage', desc: 'Quật ngã mục tiêu, cộng thêm 50% chỉ số DEF vào sát thương.' },
@@ -150,7 +150,7 @@ const shintoEntities = [
     element: 'Phong / Vật Lý',
     image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
     summary: 'Thiên Cẩu núi cao bậc thầy kiếm đạo và điều khiển gió bão.',
-    details: 'Kiêu ngạo và hành xử thượng võ, Tengu dùng chiếc quạt lá tạo ra những cơn cuồng phong xé toạc bầu trời.',
+    details: 'Thường mang hình dáng một người đàn ông trưởng thành mặt đỏ, mũi dài, lưng có cánh, mặc đồ tu sĩ và tay cầm quạt lông vũ; sống sâu trong các khu rừng núi hẻo lánh. Trước đây Tengu từng bị coi là sinh vật mang điềm dữ, chiến tranh, dụ dỗ người theo đạo Phật, chuyên bắt cóc ăn thịt hoặc tra tấn hành hạ con người (dù đôi khi lại truyền dạy phép thuật), nhưng ngày nay còn được xem như vị thần bảo hộ rừng núi và sự bình an. Chúng thường bay trên trời, điều khiển gió và rất giỏi kiếm thuật.',
     stats: { hp: 155, atk: 26, def: 15, spd: 28 },
     moves: [
       { name: 'Kiếm Khí Đường Mòn', type: 'Vật Lý', power: 42, priority: true, effect: 'damage', desc: 'Đòn rút kiếm tốc độ cao, luôn ưu tiên ra đòn trước.' },
@@ -167,7 +167,7 @@ const shintoEntities = [
     element: 'Ảo Ảnh / Tâm Linh',
     image: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
     summary: 'Ma nữ cổ dài lén lút rình rập và hút sinh khí trong đêm.',
-    details: 'Ban ngày trông như thiếu nữ bình thường, ban đêm cổ vươn dài len lỏi qua các rèm cửa để hù dọa và rút cạn sinh lực con mồi.',
+    details: 'Buổi sáng mang cơ thể của một người phụ nữ bình thường, nhưng khi đêm đến chiếc cổ của cô ta sẽ dài ra bất thường. Rokurokubi là một trong số những loài yêu quái hiền lành, không tấn công con người mà chỉ dừng lại ở các trò hù dọa cho vui hoặc răn đe đạo đức của kẻ bị hù. Chúng thường trú ngụ tại ranh giới giữa ánh sáng và bóng tối như ngã ba đường lúc chập choạng tối (Omisoka), các cây cầu cổ kính, giếng nước bỏ hoang hoặc những ngôi nhà hoang.',
     stats: { hp: 150, atk: 23, def: 16, spd: 23 },
     moves: [
       { name: 'Vươn Cổ Đánh Lén', type: 'Ảo Ảnh', power: 42, pierceDef: 0.3, effect: 'damage', desc: 'Bất ngờ tập kích từ góc khuất, xuyên qua 30% DEF.' },
@@ -184,7 +184,7 @@ const shintoEntities = [
     element: 'Tâm Linh / Vật Lý',
     image: 'https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=600&q=80',
     summary: 'Khẩu Liệt Nữ đeo khẩu trang cầm kéo lớn trong sương đêm.',
-    details: 'Ám ảnh với câu hỏi "Tôi có đẹp không?", Khẩu Liệt Nữ chuyên trừng phạt những kẻ đã rơi vào trạng thái hoảng loạn bằng nhát kéo chí mạng.',
+    details: 'Được mô tả là một người phụ nữ tuổi đôi mươi có vẻ ngoài xinh đẹp, cao khoảng 155cm (hoặc 2m tùy nơi), mặc áo khoác, đôi mắt hơi xếch lên, miệng bị khoét rộng đến tận mang tai che dưới lớp khẩu trang, có cách nói chuyện như mèo và tay cầm liềm (hoặc kéo, rìu tùy nơi). Kuchisake Onna rất nguy hiểm và tàn nhẫn, có thể chạy 100m trong 3 giây cùng nhiều chiêu trò sát hại nạn nhân; cách tiếp cận nổi tiếng của ả là xuất hiện ở nơi vắng người qua lại, hỏi nạn nhân xem bản thân có đẹp không — dù trả lời ra sao, kết cục cuối cùng vẫn sẽ là cái chết đau đớn.',
     stats: { hp: 155, atk: 27, def: 14, spd: 26 },
     moves: [
       { name: 'Kéo Lớn Xé Gió', type: 'Vật Lý', power: 48, bonusIfDebuffed: 68, effect: 'damage', desc: 'Tăng lên PWR 68 nếu đối phương đang bị giảm chỉ số.' },
