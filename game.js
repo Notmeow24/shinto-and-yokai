@@ -36,8 +36,11 @@ const TILE_SIZE = 32;
 let VIEW_COLS = 15;
 let VIEW_ROWS = 11;
 let hoveredTile = null;
+let animTick = 0;
+
 const SAVE_STORAGE_KEY = 'shintoQuestSave_v1';
 const GAME_COMPLETED_KEY = 'shintoQuestCompleted';
+const UNLOCKED_LORE_KEY = 'shintoUnlockedSecretLore';
 
 // ==========================================
 // 0. KHÓA / MỞ KHÓA TRANG SHINTO-DEX
@@ -63,7 +66,7 @@ function handleShintoDexNav(event) {
   if (isShintoDexUnlocked()) return true;
 
   event.preventDefault();
-  const lockMsg = '🔒 Trang Shinto-Dex chỉ mở khóa sau khi bạn hoàn thành game ít nhất 1 lần (thu thập đủ 5 Thần Ấn và mở Cổng Torii cực Bắc)!';
+  const lockMsg = '🔒 Trang Shinto-Dex chỉ mở khóa sau khi bạn hoàn thành game ít nhất 1 lần (thu thập đủ 5 Thần Ấn và mở Cổng Phong Ấn cực Bắc)!';
   if (gameState === 'EXPLORE') {
     queueDialogues([{ speaker: 'Phong Ấn Hệ Thống', text: lockMsg }]);
   } else {
@@ -77,13 +80,10 @@ function handleShintoDexNav(event) {
 // ==========================================
 const AME_DIALOGUES = {
   meetPart1: "Ame ame ame, cơn mưa nhẹ nhàng ôm lấy bầu trời và trái tim mọi người, Ame-dayoo!! 🌧🎀... Ủa khoan, người thật hả?! Không phải ảo ảnh do mấy con Tanuki biến ra đúng không?! Yayyy! Cuối cùng cũng có người nói chuyện với Ame rồi! Này, đừng có bơ Ame mà đi thẳng như thế chứ, ở Linh Giới này mà đi một mình là bị Yokai nuốt chửng đấy!",
-  meetPart2: "Cậu bị lạc qua cổng Torii rồi! Muốn về Nhân Giới thì phải vào 5 Ngôi Đền Lớn để xin đủ 5 Thần Ấn cơ. Khi Ame đeo đủ 2 Thần Ấn sẽ kích hoạt Tuyệt Kỹ Cộng Hưởng cực mạnh! Mà này... xong việc cậu phải dẫn Ame đi ăn bánh kem dâu với nghe bài Remember Summer Days đấy nhé!",
-  tutorial: "Nhìn con Yokai kia kìa, chắc nó bị thu hút bởi linh khí của ngôi đền gần đây đấy! Cậu dùng linh thú đánh cho nó mệt bở hơi tai đi, xong ném lá bùa Ofuda này ra mời nó vào hội bạn thân của tụi mình nhé!",
-  nearSusanoo: "Suỵt... Cổng Đền Cuồng Phong của ông chú Susanoo ở ngay phía trước rồi. Quanh đây toàn Oni với Tengu dữ dằn thôi, cậu nhớ chuẩn bị kỹ rồi hãy bước vào đền nhé!",
-  nearInari: "Oa, khu vực Đền Inari có nhiều cáo Kitsune và Tanuki tinh nghịch lắm! Cơ mà cảnh báo trước nhé, nếu ở đây có món gì cay xè là Ame không ăn hộ cậu đâu đấy!",
-  yokaidex: "Tadaa~ Ứng dụng Yōkaidex sẽ tự động ghi chép mỗi khi tụi mình chạm trán hoặc thu phục được Kami và Yokai! Những ô còn dấu ??? là tụi mình chưa gặp bao giờ, chịu khó đi khám phá quanh các đền thờ nhé!",
-  idle: "Nàyyyyy! Cậu đang nghĩ gì mà đứng đơ ra thế? Đừng có bơ Ame mà! Ame buồn đấy nhaaaa! Hay là cậu đói bụng rồi? Ước gì ở đây có tiệm bánh ngọt nhỉ...",
-  nearAmaterasu: "Thật ra... trước khi gặp cậu, Ame đã ở một mình dưới bầu trời Linh Giới này lâu lắm rồi. Chỉ biết lén nhìn cuộc sống của mọi người qua mặt nước thôi. Cảm ơn cậu vì đã luôn lắng nghe Ame, không bao giờ bỏ rơi Ame. Dù sau này cánh cổng có mở ra, cậu cũng không được quên Ame đâu đấy, hứa đi!"
+  meetPart2: "Cậu bị lạc qua cổng Torii rồi! Muốn về Nhân Giới thì phải đi qua 5 Cổng Ngũ Sắc ở Thánh Vực này tới 5 Lãnh Địa Thần Thoại để xin đủ 5 Thần Ấn cơ. Khi Ame đeo đủ 2 Thần Ấn sẽ kích hoạt Tuyệt Kỹ Cộng Hưởng cực mạnh! Mà này... xong việc cậu phải dẫn Ame đi ăn bánh kem dâu với nghe bài Remember Summer Days đấy nhé!",
+  tutorial: "Nhìn con Yokai kia kìa, linh khí của vùng đất này mạnh thật đấy! Cậu dùng linh thú đánh cho nó mệt bở hơi tai đi, xong ném lá bùa Ofuda này ra mời nó vào hội bạn thân của tụi mình nhé!",
+  yokaidex: "Tadaa~ Ứng dụng Yōkaidex sẽ tự động ghi chép mỗi khi tụi mình chạm trán hoặc thu phục được Kami và Yokai! Những ô còn dấu ??? là tụi mình chưa gặp bao giờ, chịu khó đi khám phá cả 5 lãnh địa nhé!",
+  idle: "Nàyyyyy! Cậu đang nghĩ gì mà đứng đơ ra thế? Đừng có bơ Ame mà! Ame buồn đấy nhaaaa! Hay là cậu đói bụng rồi? Ước gì ở đây có tiệm bánh ngọt nhỉ..."
 };
 
 // ==========================================
@@ -238,10 +238,11 @@ const GYM_LEADERS = [
   {
     id: 'gym_inari',
     dexId: 'inari',
-    shrineRealm: 'SHRINE_INARI',
+    realmId: 'REALM_INARI',
+    portalX: 4, portalY: 11,
+    altarX: 11, altarY: 3,
     name: 'Inari Okami',
     title: 'Thần Lúa Gạo • Thiên Hồi Phục',
-    entranceX: 4, entranceY: 12,
     color: '#F59E0B',
     level: 12,
     maxHp: 1050,
@@ -269,10 +270,11 @@ const GYM_LEADERS = [
   {
     id: 'gym_uzume',
     dexId: 'uzume',
-    shrineRealm: 'SHRINE_UZUME',
+    realmId: 'REALM_UZUME',
+    portalX: 18, portalY: 11,
+    altarX: 11, altarY: 3,
     name: 'Ame-no-Uzume',
     title: 'Thần Lễ Hội • Thiên Cường Hóa',
-    entranceX: 23, entranceY: 4,
     color: '#EC4899',
     level: 15,
     maxHp: 1200,
@@ -300,10 +302,11 @@ const GYM_LEADERS = [
   {
     id: 'gym_tsukuyomi',
     dexId: 'tsukuyomi',
-    shrineRealm: 'SHRINE_TSUKUYOMI',
+    realmId: 'REALM_TSUKUYOMI',
+    portalX: 4, portalY: 5,
+    altarX: 11, altarY: 3,
     name: 'Tsukuyomi-no-Mikoto',
     title: 'Thần Mặt Trăng • Thiên Khống Chế',
-    entranceX: 4, entranceY: 4,
     color: '#A855F7',
     level: 18,
     maxHp: 1400,
@@ -331,10 +334,11 @@ const GYM_LEADERS = [
   {
     id: 'gym_susanoo',
     dexId: 'susanoo',
-    shrineRealm: 'SHRINE_SUSANOO',
+    realmId: 'REALM_SUSANOO',
+    portalX: 18, portalY: 5,
+    altarX: 11, altarY: 3,
     name: 'Susanoo-no-Mikoto',
     title: 'Thần Bão Tố • Thiên Tấn Công',
-    entranceX: 23, entranceY: 12,
     color: '#3B82F6',
     level: 21,
     maxHp: 1650,
@@ -362,10 +366,11 @@ const GYM_LEADERS = [
   {
     id: 'gym_amaterasu',
     dexId: 'amaterasu',
-    shrineRealm: 'SHRINE_AMATERASU',
+    realmId: 'REALM_AMATERASU',
+    portalX: 11, portalY: 4,
+    altarX: 11, altarY: 3,
     name: 'Amaterasu Omikami',
     title: 'Nữ Thần Mặt Trời • Tối Cao',
-    entranceX: 14, entranceY: 4,
     color: '#EF4444',
     level: 25,
     maxHp: 2200,
@@ -387,129 +392,420 @@ const GYM_LEADERS = [
       { name: 'Bình Minh Vĩnh Cửu', type: 'Hỏa', power: 75, effect: 'damage' },
       { name: 'Thiên Nhãn Soi Chiếu', type: 'Tâm Linh', power: 0, effect: 'clear_enemy_buffs' }
     ],
-    introText: 'Chào mừng tới Thánh Điện Thái Dương. Muốn mở Cổng Torii trở về Nhân Giới, ngươi phải vượt qua ánh sáng tối cao của ta!',
-    winText: 'Ánh sáng của hai ngươi thật ấm áp! Hãy nhận [Thần Ấn Amaterasu], cánh cổng phía Bắc đã mở!'
+    introText: 'Chào mừng tới Thánh Điện Thái Dương. Muốn mở Cổng Phong Ấn trở về Nhân Giới, ngươi phải vượt qua ánh sáng tối cao của ta!',
+    winText: 'Ánh sáng của hai ngươi thật ấm áp! Hãy nhận [Thần Ấn Amaterasu], cánh cổng phía Bắc ở Thánh Vực đã mở!'
   }
 ];
 
 // ==========================================
-// 4. BẢN ĐỒ NỘI THẤT 5 ĐỀN THỜ & PHÂN VÙNG YOKAI
+// 4. 5 NPC KỂ CHUYỆN THẦN THOẠI TẠI 5 LÃNH ĐỊA
 // ==========================================
-const baseInteriorGrid = [
-  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-  [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],
-  [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
-  [1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1],
-  [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
-  [1, 1, 1, 1, 1, 1, 0, 6, 0, 1, 1, 1, 1, 1, 1],
-  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+const STORY_NPCS = [
+  {
+    id: 'npc_inari_fox',
+    realmId: 'REALM_INARI',
+    relatedGodId: 'inari',
+    name: 'Tiểu Hồ Ly Mê Đậu Hũ 🦊',
+    x: 9, y: 14,
+    furColor: '#F59E0B',
+    accentColor: '#DC2626',
+    talked: false,
+    secretLore: '📜 Giai thoại: Lúa gạo nảy mầm từ thân xác nữ thần lương thực Ukemochi và được thần Inari nhân giống cứu đói nhân gian; loài cáo Kitsune làm sứ giả nhưng cực mê đậu hũ chiên Aburaage.',
+    storyLines: [
+      { speaker: 'Tiểu Hồ Ly 🦊', text: 'Khịt khịt... Cậu có mang theo đậu hũ chiên Aburaage không? Ngày xưa thần Inari đã nâng niu từng hạt lúa nảy mầm từ nữ thần lương thực Ukemochi để cứu đói nhân gian đấy!' },
+      { speaker: 'Tiểu Hồ Ly 🦊', text: 'Còn đám cáo tụi tôi làm sứ giả đưa thư cho ngài, nhưng cứ hễ ai đặt đĩa đậu hũ chiên trước miếu là tụi tôi lại... quên mất giờ về!' },
+      { speaker: 'Ame 🎀', text: 'Đậu hũ chiên ngọt thì Ame ăn được chứ bảo hóa phép thức ăn từ miệng như bà Ukemochi thì thôi xin kiếu! À, thần Inari hồi máu rất khỏe, cậu nhớ dồn sát thương mạnh nhé!' }
+    ],
+    giftItem: { id: 'dango', name: 'Bánh Dango Mật Ong', type: 'heal', amount: 180, count: 1, desc: 'Hồi phục 180 HP cho linh thể được chọn.' },
+    giftText: '🎁 Tiểu Hồ Ly tặng bạn 1 [Bánh Dango Mật Ong] và mở khóa Giai Thoại Bí Mật trong Yōkaidex!'
+  },
+  {
+    id: 'npc_uzume_tanuki',
+    realmId: 'REALM_UZUME',
+    relatedGodId: 'uzume',
+    name: 'Chú Chồn Tanuki Ôm Trống 🦝',
+    x: 9, y: 14,
+    furColor: '#92400E',
+    accentColor: '#EC4899',
+    talked: false,
+    secretLore: '📜 Giai thoại: Uzume từng úp ngược thùng gỗ nhảy điệu Kagura khiến 8 triệu vị thần cười vang lừa Nữ Thần Mặt Trời mở cửa hang, và dùng nụ cười thu phục thần khổng lồ Sarutahiko.',
+    storyLines: [
+      { speaker: 'Chú Chồn Tanuki 🦝', text: 'Bùm bùm! Cậu có biết thần Uzume từng úp ngược một chiếc thùng gỗ làm sàn nhảy, cầm cành trúc múa hài hước khiến 8 triệu vị thần cười vang rung chuyển thiên đình không?' },
+      { speaker: 'Chú Chồn Tanuki 🦝', text: 'Chưa hết đâu! Khi gặp vị thần khổng lồ mũi dài đáng sợ Sarutahiko chặn đường, bà chỉ bước ra nở một nụ cười rạng rỡ mà khiến ngài ấy mềm lòng rồi... cưới luôn làm chồng!' },
+      { speaker: 'Ame 🎀', text: 'Dùng tiếng cười đánh bại bóng tối đúng chuẩn phong cách của Ame luôn! Cơ mà ở vũ đài phía trước, thần Uzume nhảy càng hăng thì chạy càng nhanh, cậu nhớ dùng chiêu làm chậm SPD nhé!' }
+    ],
+    giftItem: { id: 'ofuda', name: 'Lá Bùa Ofuda', type: 'catch', count: 2, desc: 'Ném ra để thu phục Yokai/Kami hoang dã vào đội hình.' },
+    giftText: '🎁 Chú Chồn Tanuki tặng bạn 2 [Lá Bùa Ofuda] và mở khóa Giai Thoại Bí Mật trong Yōkaidex!'
+  },
+  {
+    id: 'npc_tsukuyomi_rabbit',
+    realmId: 'REALM_TSUKUYOMI',
+    relatedGodId: 'tsukuyomi',
+    name: 'Thỏ Ngọc Giã Bánh Mochi 🐇',
+    x: 9, y: 14,
+    furColor: '#F8FAFC',
+    accentColor: '#7C3AED',
+    talked: false,
+    secretLore: '📜 Giai thoại: Sau sự cố Tsukuyomi rút kiếm chém nữ thần Ukemochi trong bữa tiệc, Amaterasu giận dữ thề không bao giờ gặp mặt em trai nữa — từ đó Mặt Trời và Mặt Trăng mãi chia đôi ngày đêm.',
+    storyLines: [
+      { speaker: 'Thỏ Ngọc 🐇', text: 'Cậu có từng thắc mắc vì sao Mặt Trời và Mặt Trăng không bao giờ cùng xuất hiện trên bầu trời không? Tsukuyomi vốn là em trai của Nữ Thần Amaterasu đấy.' },
+      { speaker: 'Thỏ Ngọc 🐇', text: 'Vì một hiểu lầm trong bữa tiệc của nữ thần lương thực Ukemochi, Amaterasu đã giận dữ quay lưng và thề không bao giờ nhìn mặt ngài nữa. Từ đó ngày và đêm vĩnh viễn đuổi theo nhau...' },
+      { speaker: 'Ame 🎀', text: 'Hóa ra đằng sau vẻ lạnh lùng của ngài Tsukuyomi lại là một hiểu lầm buồn như vậy... Dưới ánh trăng ở Nguyệt Điện, phép hồi máu của tụi mình sẽ bị giảm 30%, cậu nhớ để ý thanh HP đấy!' }
+    ],
+    giftItem: { id: 'dango', name: 'Bánh Dango Mật Ong', type: 'heal', amount: 180, count: 1, desc: 'Hồi phục 180 HP cho linh thể được chọn.' },
+    giftText: '🎁 Thỏ Ngọc tặng bạn 1 [Bánh Dango Mật Ong] và mở khóa Giai Thoại Bí Mật trong Yōkaidex!'
+  },
+  {
+    id: 'npc_susanoo_tengu',
+    realmId: 'REALM_SUSANOO',
+    relatedGodId: 'susanoo',
+    name: 'Quạ Đen Tengu Tập Sự 👺',
+    x: 9, y: 14,
+    furColor: '#1E293B',
+    accentColor: '#DC2626',
+    talked: false,
+    secretLore: '📜 Giai thoại: Susanoo hồi nhỏ từng mít ướt khóc khô cạn cả sông vì nhớ mẹ Izanami, nhưng khi trưởng thành đã chuốc 8 chum rượu sake hạ gục mãng xà Yamata-no-Orochi và đoạt kiếm Kusanagi.',
+    storyLines: [
+      { speaker: 'Quạ Đen Tengu 👺', text: 'Suỵt, nói nhỏ thôi! Ngài Susanoo oai phong lẫm liệt thế chứ hồi mới sinh ra, dù mọc râu dài rồi ngài vẫn mít ướt khóc đòi mẹ Izanami đến mức làm khô cạn cả sông ngòi đấy!' },
+      { speaker: 'Quạ Đen Tengu 👺', text: 'Nhưng khi xuống trần gian, ngài đã dùng mưu chuốc 8 chum rượu sake cho mãng xà 8 đầu Yamata-no-Orochi say mèm rồi chém gục nó, rút ra thanh thần kiếm Kusanagi từ đuôi con quái vật!' },
+      { speaker: 'Ame 🎀', text: 'Phụt—! Ông chú Susanoo hồi bé mít ướt à?! Vào đền đừng nhắc chuyện đó kẻo chú ấy nổi bão đấy! Mà bão tố của chú ấy lại vô tình giúp chiêu Bong Bóng Mưa của Ame mạnh hơn, hihi!' }
+    ],
+    giftItem: { id: 'ofuda', name: 'Lá Bùa Ofuda', type: 'catch', count: 2, desc: 'Ném ra để thu phục Yokai/Kami hoang dã vào đội hình.' },
+    giftText: '🎁 Quạ Đen Tengu tặng bạn 2 [Lá Bùa Ofuda] và mở khóa Giai Thoại Bí Mật trong Yōkaidex!'
+  },
+  {
+    id: 'npc_amaterasu_crow',
+    realmId: 'REALM_AMATERASU',
+    relatedGodId: 'amaterasu',
+    name: 'Quạ Ba Chân Yatagarasu 🐦‍⬛',
+    x: 9, y: 14,
+    furColor: '#0F172A',
+    accentColor: '#FACC15',
+    talked: false,
+    secretLore: '📜 Giai thoại: Khi Amaterasu tự nhốt mình trong hang đá Ama-no-Iwato khiến thế giới chìm vào bóng tối, chiếc gương đồng Yata no Kagami đã phản chiếu ánh sáng rực rỡ dẫn lối Nữ Thần bước ra.',
+    storyLines: [
+      { speaker: 'Quạ Ba Chân Yatagarasu 🐦‍⬛', text: 'Ngày xưa, vì quá đau lòng trước những trò quậy phá của em trai Susanoo, Nữ Thần Amaterasu đã tự nhốt mình vào hang đá Ama-no-Iwato, khiến cả thế giới chìm trong đêm tối vĩnh cửu.' },
+      { speaker: 'Quạ Ba Chân Yatagarasu 🐦‍⬛', text: 'Các vị thần phải rèn chiếc gương đồng Yata no Kagami treo trước cửa hang. Khi Nữ Thần hé nhìn, ánh sáng phản chiếu từ gương khiến bà bước ra và mang bình minh trở lại nhân gian.' },
+      { speaker: 'Ame 🎀', text: 'Tự nhốt mình trong bóng tối một mình cô đơn lắm... Ame hiểu cảm giác đó mà. Gương Yata của Nữ Thần phản chiếu rất mạnh khi thần còn trên 50% HP, cậu đừng dùng chiêu hệ Thủy lên thần ấy nhé!' }
+    ],
+    giftItem: { id: 'dango', name: 'Bánh Dango Mật Ong', type: 'heal', amount: 180, count: 2, desc: 'Hồi phục 180 HP cho linh thể được chọn.' },
+    giftText: '🎁 Quạ Ba Chân Yatagarasu tặng bạn 2 [Bánh Dango Mật Ong] và mở khóa Giai Thoại Bí Mật trong Yōkaidex!'
+  }
 ];
 
-const SHRINE_INTERIORS = {
-  SHRINE_INARI: {
-    name: 'Nội Điện Fushimi Inari',
-    gymId: 'gym_inari',
+function getUnlockedLoreIds() {
+  return JSON.parse(localStorage.getItem(UNLOCKED_LORE_KEY) || '[]');
+}
+
+function unlockGodSecretLore(godId) {
+  if (!godId) return;
+  const list = getUnlockedLoreIds();
+  if (!list.includes(godId)) {
+    list.push(godId);
+    localStorage.setItem(UNLOCKED_LORE_KEY, JSON.stringify(list));
+  }
+}
+
+// ==========================================
+// 5. KIẾN TRÚC MAP KHỞI ĐẦU (17x15) & ĐA LÃNH ĐỊA (WORLD_MAPS)
+// Mã ô (Tile IDs):
+// 0: Sàn/Đất      1: Tường/Rừng/Tre/Vách đá   2: Cỏ/Lúa gặp Yokai
+// 3: Trụ Torii    4: Đèn lồng đá Tōrō         5: Cổng Dịch Chuyển Ngũ Sắc
+// 6: Vòng Về      7: Bệ Thỉnh Bùa Ofuda       8: Bể tẩy uế Chōzuya
+// 9: Hòm công đức Saisen-bako & Chuông Suzu   10: Tượng Komainu / Kitsune
+// 11: Lối đi Senbon Torii (Inari)             12: Trống Taiko (Uzume)
+// 13: Hồ trăng / Sóng biển / Mây trôi         14: Lối đi dưới Cổng Torii lớn
+// 15: Bia đá cổ & Thẻ Ema                     16: Cây Thiêng Goshinboku
+// 17: Con đường tham bái lát đá trắng (Sandō)
+// ==========================================
+const realShrineMap = [
+  [1, 1, 1, 1, 1, 1, 1, 1, 1,  1, 1, 1, 1, 1, 1, 1, 1],
+  [1, 1, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 1, 1],
+  [1, 0, 0, 0, 0, 0, 0, 0, 0,  0, 0, 0, 0, 0, 0, 0, 1],
+  [1, 0, 0, 0, 0, 0, 1, 1, 1,  1, 1, 0, 0, 0, 0, 0, 1],
+  [1, 0, 0, 0, 0, 0, 1, 1, 1,  1, 1, 0, 0, 0, 0, 0, 1],
+  [1, 0, 0, 0, 0, 4, 10, 0, 9, 0, 10, 4, 0, 0, 0, 0, 1],
+  [1, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 1],
+  [1, 0, 0, 0, 8, 0, 0, 0, 17, 0, 0, 0, 15, 0, 0, 0, 1],
+  [1, 0, 0, 0, 0, 0, 4, 0, 17, 0, 4, 0, 0, 0, 0, 0, 1],
+  [1, 1, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 1, 1],
+  [1, 1, 1, 1, 1, 1, 1, 3, 14, 3, 1, 1, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 1, 1, 0, 0, 17, 0, 0, 1, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 1, 1, 0, 0, 17, 0, 0, 1, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 1, 1, 0, 0, 17, 0, 0, 1, 1, 1, 1, 1, 1],
+  [1, 1, 1, 1, 1, 1, 1, 1, 1,  1, 1, 1, 1, 1, 1, 1, 1]
+];
+
+function generateSpiritHubMap() {
+  const rows = 18, cols = 23;
+  const map = Array.from({ length: rows }, () => Array(cols).fill(0));
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1) map[r][c] = 1;
+    }
+  }
+
+  // Cổng Phong Ấn cực Bắc trở về Nhân Giới (cột 10..12, hàng 1)
+  map[1][10] = 3; map[1][11] = 3; map[1][12] = 3;
+  map[2][9] = 4; map[2][13] = 4;
+
+  // Tiện ích quảng trường trung tâm
+  map[10][11] = 9; // Hòm công đức Saisen-bako & Chuông Suzu (Hồi 100% HP)
+  map[11][9] = 8;  // Bể tẩy uế Chōzuya
+  map[11][13] = 7; // Bệ Thỉnh Bùa Ofuda miễn phí
+  map[14][9] = 4; map[14][13] = 4;
+
+  // 5 Cổng Torii Ngũ Sắc dẫn sang 5 Lãnh Địa Thần Thoại
+  GYM_LEADERS.forEach(gym => {
+    map[gym.portalY][gym.portalX - 1] = 1;
+    map[gym.portalY][gym.portalX] = 5;
+    map[gym.portalY][gym.portalX + 1] = 1;
+  });
+
+  return map;
+}
+
+function generateGodRealmMap(realmId) {
+  const rows = 20, cols = 23;
+  const map = Array.from({ length: rows }, () => Array(cols).fill(0));
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1) map[r][c] = 1;
+    }
+  }
+
+  // Khung Chính Điện Haiden ở phía Bắc (hàng 1..2, cột 9..13)
+  for (let r = 1; r <= 2; r++) {
+    for (let c = 9; c <= 13; c++) map[r][c] = 1;
+  }
+
+  // Hàng bậc thềm phía trước Chính Điện (hàng 3)
+  map[3][8] = 4;   // Đèn lồng đá Tōrō trái
+  map[3][9] = 10;  // Tượng hộ vệ trái
+  map[3][13] = 10; // Tượng hộ vệ phải
+  map[3][14] = 4;  // Đèn lồng đá Tōrō phải
+
+  // Hòm công đức Saisen-bako hồi máu trước trận đấu Thần
+  map[5][9] = 9;
+
+  // Vòng dịch chuyển về Thánh Vực & tiện ích lối vào
+  map[18][11] = 6;
+  map[16][9] = 8;  // Bể tẩy uế Chōzuya
+  map[16][13] = 7; // Bệ Thỉnh Bùa Ofuda
+
+  if (realmId === 'REALM_INARI') {
+    for (let r = 7; r <= 12; r++) map[r][11] = 11; // Senbon Torii
+    for (let r = 7; r <= 13; r++) {
+      for (let c = 3; c <= 8; c++) map[r][c] = 2;
+      for (let c = 14; c <= 19; c++) map[r][c] = 2;
+    }
+    map[7][10] = 10; map[7][12] = 10;
+  } else if (realmId === 'REALM_UZUME') {
+    map[6][9] = 12; map[6][13] = 12; // Trống Taiko
+    map[8][7] = 4; map[8][15] = 4;
+    map[12][7] = 4; map[12][15] = 4;
+    for (let r = 8; r <= 13; r++) {
+      for (let c = 3; c <= 6; c++) map[r][c] = 2;
+      for (let c = 16; c <= 19; c++) map[r][c] = 2;
+    }
+  } else if (realmId === 'REALM_TSUKUYOMI') {
+    for (let r = 8; r <= 11; r++) {
+      for (let c = 4; c <= 7; c++) map[r][c] = 13; // Hồ trăng
+      for (let c = 15; c <= 18; c++) map[r][c] = 13;
+    }
+    for (let r = 12; r <= 14; r++) {
+      for (let c = 3; c <= 8; c++) map[r][c] = 2;
+      for (let c = 14; c <= 19; c++) map[r][c] = 2;
+    }
+    map[7][5] = 4; map[7][17] = 4;
+  } else if (realmId === 'REALM_SUSANOO') {
+    for (let r = 1; r <= 18; r++) {
+      for (let c = 1; c <= 3; c++) map[r][c] = 13; // Bọt sóng biển
+      for (let c = 19; c <= 21; c++) map[r][c] = 13;
+    }
+    for (let r = 7; r <= 13; r++) {
+      for (let c = 5; c <= 8; c++) map[r][c] = 2;
+      for (let c = 14; c <= 17; c++) map[r][c] = 2;
+    }
+  } else if (realmId === 'REALM_AMATERASU') {
+    for (let r = 1; r <= 18; r++) {
+      for (let c = 1; c <= 3; c++) map[r][c] = 13; // Biển mây trôi
+      for (let c = 19; c <= 21; c++) map[r][c] = 13;
+    }
+    for (let r = 7; r <= 13; r++) {
+      for (let c = 5; c <= 8; c++) map[r][c] = 2;
+      for (let c = 14; c <= 17; c++) map[r][c] = 2;
+    }
+  }
+
+  return map;
+}
+
+const WORLD_MAPS = {
+  REAL: {
+    name: 'Đền Cổ Trần Gian',
+    theme: 'ANCIENT',
+    floorColor: '#E7DEC8',
+    pathColor: '#D6CCB2',
+    wallColor: '#1E3A2F',
+    wallAccent: '#14532D',
+    grassColor: '#15803D',
+    grassBlade: '#4ADE80',
+    haidenRoof: '#3F3F46',
+    haidenWood: '#78350F',
+    haidenTrim: '#D6D3D1',
+    lanternGlow: '#FDE047',
+    statueType: 'komainu',
+    envDesc: 'Ngôi đền cổ phủ rêu xanh ẩn mình giữa rừng tuyết tùng lúc hoàng hôn. Hãy đi qua Cổng Torii đá ở lối vào và tiến tới Chính Điện Haiden nằm ở chính giữa khuôn viên.',
+    specialtyText: 'Không có Yokai hoang dã',
+    levelRange: [1, 1],
+    yokaiWeights: {},
+    map: realShrineMap
+  },
+  SPIRIT: {
+    name: 'Thánh Vực Trung Tâm',
+    theme: 'HUB',
+    floorColor: '#2E1065',
+    pathColor: '#3B0764',
+    wallColor: '#1E1B4B',
+    wallAccent: '#4C1D95',
+    grassColor: '#0D9488',
+    grassBlade: '#2DD4BF',
+    haidenRoof: '#311042',
+    haidenWood: '#581C87',
+    haidenTrim: '#FACC15',
+    lanternGlow: '#FDE047',
+    statueType: 'komainu',
+    envDesc: 'Giao lộ linh khí an toàn kết nối 5 Lãnh Địa Thần Thoại qua 5 Cổng Torii Ngũ Sắc.',
+    specialtyText: 'Khu vực an toàn (5 Cổng Lãnh Địa)',
+    levelRange: [5, 5],
+    yokaiWeights: {},
+    map: generateSpiritHubMap()
+  },
+  REALM_INARI: {
+    name: 'Cánh Đồng Lúa Hoàng Kim',
+    theme: 'INARI',
     floorColor: '#FEF3C7',
-    carpetColor: '#F59E0B',
-    wallColor: '#78350F',
-    envDesc: 'Hương lúa chín vàng và linh khí hồ ly lan tỏa khắp điện thờ, giúp Inari hồi phục sinh lực mỗi lượt.',
-    map: baseInteriorGrid
+    pathColor: '#FDE68A',
+    wallColor: '#15803D',
+    wallAccent: '#166534',
+    grassColor: '#D97706',
+    grassBlade: '#FACC15',
+    haidenRoof: '#78350F',
+    haidenWood: '#DC2626',
+    haidenTrim: '#FACC15',
+    lanternGlow: '#FDE047',
+    statueType: 'kitsune',
+    envDesc: 'Lối đi Senbon Torii đỏ rực xuyên qua cánh đồng lúa vàng của thần Inari Ōkami.',
+    specialtyText: 'Kitsune, Bake-danuki, Kodama',
+    levelRange: [6, 9],
+    yokaiWeights: { kitsune: 5, tanuki: 4, kodama: 2 },
+    map: generateGodRealmMap('REALM_INARI')
   },
-  SHRINE_UZUME: {
-    name: 'Vũ Đài Thần Lạc Uzume',
-    gymId: 'gym_uzume',
+  REALM_UZUME: {
+    name: 'Phố Đèn Lồng Đêm Hội',
+    theme: 'UZUME',
     floorColor: '#FCE7F3',
-    carpetColor: '#EC4899',
+    pathColor: '#FBCFE8',
     wallColor: '#831843',
-    envDesc: 'Tiếng trống Kagura và điệu múa lễ hội khuấy động vũ đài, khiến Uzume càng đánh càng nhanh và khó trúng đòn.',
-    map: baseInteriorGrid
+    wallAccent: '#BE185D',
+    grassColor: '#DB2777',
+    grassBlade: '#F9A8D4',
+    haidenRoof: '#500724',
+    haidenWood: '#EC4899',
+    haidenTrim: '#FDE047',
+    lanternGlow: '#FDE047',
+    statueType: 'komainu',
+    envDesc: 'Sân khấu lễ hội Kagura ngoài trời rộn ràng tiếng trống Taiko và mưa hoa anh đào.',
+    specialtyText: 'Zashiki-warashi, Nekomata, Bake-danuki',
+    levelRange: [9, 12],
+    yokaiWeights: { zashiki_warashi: 5, nekomata: 4, tanuki: 2 },
+    map: generateGodRealmMap('REALM_UZUME')
   },
-  SHRINE_TSUKUYOMI: {
-    name: 'Nguyệt Điện Tsukuyomi',
-    gymId: 'gym_tsukuyomi',
-    floorColor: '#EDE9FE',
-    carpetColor: '#7C3AED',
-    wallColor: '#311042',
-    envDesc: 'Ánh trăng bạc tĩnh mịch bao trùm điện thờ, làm giảm 30% hiệu quả hồi máu và hạn chế đòn phi nguyên tố.',
-    map: baseInteriorGrid
+  REALM_TSUKUYOMI: {
+    name: 'Rừng Trúc Sương Bạc',
+    theme: 'TSUKUYOMI',
+    floorColor: '#1E1B4B',
+    pathColor: '#312E81',
+    wallColor: '#064E3B',
+    wallAccent: '#10B981',
+    grassColor: '#1D4ED8',
+    grassBlade: '#93C5FD',
+    haidenRoof: '#0F172A',
+    haidenWood: '#3730A3',
+    haidenTrim: '#E2E8F0',
+    lanternGlow: '#38BDF8',
+    statueType: 'komainu',
+    envDesc: 'Rừng tre tối màu bao quanh hồ nước phẳng lặng phản chiếu bóng trăng tròn và đèn lồng xanh lam lạnh.',
+    specialtyText: 'Rokurokubi, Kuchisake-onna, Yuki-onna',
+    levelRange: [12, 15],
+    yokaiWeights: { rokurokubi: 5, kuchisake_onna: 4, yuki_onna: 3 },
+    map: generateGodRealmMap('REALM_TSUKUYOMI')
   },
-  SHRINE_SUSANOO: {
-    name: 'Đền Cuồng Phong Susanoo',
-    gymId: 'gym_susanoo',
-    floorColor: '#DBEAFE',
-    carpetColor: '#2563EB',
-    wallColor: '#1E3A8A',
-    envDesc: 'Sấm chớp và cuồng phong gầm rú dữ dội, cường hóa chiêu Lôi/Phong và tiếp sức thêm 20% cho chiêu hệ Thủy của Ame.',
-    map: baseInteriorGrid
+  REALM_SUSANOO: {
+    name: 'Hẻm Núi Cuồng Phong',
+    theme: 'SUSANOO',
+    floorColor: '#334155',
+    pathColor: '#475569',
+    wallColor: '#1E293B',
+    wallAccent: '#0F172A',
+    grassColor: '#0369A1',
+    grassBlade: '#38BDF8',
+    haidenRoof: '#1E293B',
+    haidenWood: '#451A03',
+    haidenTrim: '#D97706',
+    lanternGlow: '#38BDF8',
+    statueType: 'komainu',
+    envDesc: 'Vách đá cheo leo ven biển với gỗ đền nhuốm muối, dây thừng chằng bão và bọt sóng trắng xóa.',
+    specialtyText: 'Oni, Karasu-tengu, Kappa',
+    levelRange: [15, 18],
+    yokaiWeights: { oni: 5, tengu: 4, kappa: 3 },
+    map: generateGodRealmMap('REALM_SUSANOO')
   },
-  SHRINE_AMATERASU: {
-    name: 'Thánh Điện Thái Dương',
-    gymId: 'gym_amaterasu',
-    floorColor: '#FEE2E2',
-    carpetColor: '#DC2626',
-    wallColor: '#7F1D1D',
-    envDesc: 'Hào quang Thái Dương rực rỡ soi chiếu toàn thánh điện, làm bốc hơi 50% sát thương hệ Thủy và bảo hộ Nữ Thần.',
-    map: baseInteriorGrid
+  REALM_AMATERASU: {
+    name: 'Đỉnh Thiên Sơn',
+    theme: 'AMATERASU',
+    floorColor: '#FFFBEB',
+    pathColor: '#FEF3C7',
+    wallColor: '#B45309',
+    wallAccent: '#F59E0B',
+    grassColor: '#D97706',
+    grassBlade: '#FEF08A',
+    haidenRoof: '#7F1D1D',
+    haidenWood: '#DC2626',
+    haidenTrim: '#FACC15',
+    lanternGlow: '#FEF08A',
+    statueType: 'komainu',
+    envDesc: 'Thánh điện trên đỉnh núi cao vút giữa tầng mây trắng trôi chậm, tỏa sáng hào quang Gương Đồng Yata.',
+    specialtyText: 'Kitsune, Karasu-tengu, Kodama (Cấp cao)',
+    levelRange: [18, 22],
+    yokaiWeights: { kitsune: 4, tengu: 4, kodama: 3 },
+    map: generateGodRealmMap('REALM_AMATERASU')
   }
 };
 
-function getSpiritRegionInfo(x, y) {
-  if (x < 12 && y >= 10) {
-    return {
-      name: 'Vùng Đền Inari (Tây Nam)',
-      envDesc: 'Cánh đồng lúa vàng và hàng cổng Torii đỏ rực quanh đền Inari.',
-      specialtyText: 'Kitsune, Bake-danuki',
-      weights: { kitsune: 5, tanuki: 4, zashiki_warashi: 1, nekomata: 1 }
-    };
-  }
-  if (x >= 16 && y < 10) {
-    return {
-      name: 'Vùng Đài Uzume (Đông Bắc)',
-      envDesc: 'Khu rừng đèn lồng lễ hội rộn ràng tiếng nhạc quanh vũ đài Uzume.',
-      specialtyText: 'Zashiki-warashi, Nekomata',
-      weights: { zashiki_warashi: 5, tanuki: 3, nekomata: 2, kitsune: 1 }
-    };
-  }
-  if (x < 12 && y < 10) {
-    return {
-      name: 'Vùng Nguyệt Điện (Tây Bắc)',
-      envDesc: 'Thung lũng sương mù tĩnh lặng dưới ánh trăng bạc của Nguyệt Điện.',
-      specialtyText: 'Rokurokubi, Kuchisake-onna',
-      weights: { rokurokubi: 5, kuchisake_onna: 4, nekomata: 2 }
-    };
-  }
-  if (x >= 16 && y >= 10) {
-    return {
-      name: 'Vùng Đỉnh Bão Tố (Đông Nam)',
-      envDesc: 'Vùng núi đá hiểm trở nơi sấm sét giáng xuống quanh đền Susanoo.',
-      specialtyText: 'Oni, Karasu-tengu',
-      weights: { oni: 5, tengu: 4, rokurokubi: 1 }
-    };
-  }
-  return {
-    name: 'Trung Tâm Thánh Vực',
-    envDesc: 'Giao lộ linh khí kết nối năm ngôi đền lớn của Linh Giới.',
-    specialtyText: 'Kappa, Yuki-onna, Kodama',
-    weights: { kappa: 4, yuki_onna: 4, kodama: 3, kitsune: 1 }
-  };
+function getCurrentWorldConfig() {
+  return WORLD_MAPS[currentRealm] || WORLD_MAPS.SPIRIT;
+}
+
+function getActiveMapData() {
+  return getCurrentWorldConfig().map;
 }
 
 function pickRegionalYokai(pool, weights) {
   if (!pool || pool.length === 0) return null;
   const weightedList = [];
   pool.forEach(entity => {
-    const w = weights[entity.id] || 1;
+    const w = weights[entity.id] || 0;
     for (let i = 0; i < w; i++) weightedList.push(entity);
   });
-  return weightedList[Math.floor(Math.random() * weightedList.length)];
+  const source = weightedList.length > 0 ? weightedList : pool;
+  return source[Math.floor(Math.random() * source.length)];
 }
 
 // ==========================================
-// 5. HÀM VẼ PIXEL ART NHÂN VẬT AME
+// 6. HÀM VẼ PIXEL ART NHÂN VẬT & KIẾN TRÚC ĐỀN THỜ
 // ==========================================
 function drawAmeSprite(targetCtx, offsetX, offsetY, scale = 2) {
   const p = (x, y, w, h, color) => {
@@ -530,6 +826,144 @@ function drawAmeSprite(targetCtx, offsetX, offsetY, scale = 2) {
   p(5, 15, 2, 1, '#18181B'); p(9, 15, 2, 1, '#18181B');
 }
 
+function drawStoryNpcSprite(targetCtx, offsetX, offsetY, npc, tick) {
+  const s = 2;
+  const p = (x, y, w, h, color) => {
+    targetCtx.fillStyle = color;
+    targetCtx.fillRect(offsetX + x * s, offsetY + y * s, w * s, h * s);
+  };
+
+  targetCtx.fillStyle = 'rgba(0,0,0,0.3)';
+  targetCtx.fillRect(offsetX + 6, offsetY + 26, 20, 4);
+
+  p(4, 2, 2, 3, npc.furColor);
+  p(10, 2, 2, 3, npc.furColor);
+  p(4, 4, 8, 6, npc.furColor);
+  p(5, 6, 1, 2, '#18181B');
+  p(10, 6, 1, 2, '#18181B');
+  p(4, 10, 8, 4, npc.accentColor);
+  p(5, 14, 2, 1, npc.furColor);
+  p(9, 14, 2, 1, npc.furColor);
+
+  const bob = Math.sin(tick * 0.25) * 2;
+  const bx = offsetX + 7;
+  const by = offsetY - 12 + bob;
+  targetCtx.fillStyle = npc.talked ? '#94A3B8' : '#FFFFFF';
+  targetCtx.fillRect(bx, by, 18, 11);
+  targetCtx.strokeStyle = '#18181B';
+  targetCtx.lineWidth = 1.5;
+  targetCtx.strokeRect(bx, by, 18, 11);
+  targetCtx.fillStyle = npc.talked ? '#475569' : '#DC2626';
+  targetCtx.fillRect(bx + 4, by + 4, 2, 2);
+  targetCtx.fillRect(bx + 8, by + 4, 2, 2);
+  targetCtx.fillRect(bx + 12, by + 4, 2, 2);
+}
+
+// Vẽ Chính Điện Haiden (5 ô ngang x 2 ô dọc) kèm Dây Shimenawa & Dải Giấy Shide
+function drawHaidenFacade(camX, camY, startCol, startRow, worldCfg) {
+  const x = (startCol - camX) * TILE_SIZE;
+  const y = (startRow - camY) * TILE_SIZE;
+  const w = 5 * TILE_SIZE;
+  const h = 2 * TILE_SIZE;
+
+  if (x + w < 0 || x > canvas.width || y + h < 0 || y > canvas.height) return;
+
+  ctx.fillStyle = worldCfg.haidenWood;
+  ctx.fillRect(x + 12, y + 26, w - 24, h - 26);
+
+  ctx.fillStyle = worldCfg.haidenTrim;
+  [14, 44, w - 50, w - 20].forEach(pxOff => {
+    ctx.fillRect(x + pxOff, y + 26, 6, h - 26);
+  });
+
+  ctx.fillStyle = '#18181B';
+  ctx.fillRect(x + 56, y + 32, w - 112, h - 32);
+
+  if (worldCfg.theme === 'AMATERASU') {
+    ctx.fillStyle = '#FEF08A';
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + 46, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else if (worldCfg.theme === 'TSUKUYOMI') {
+    ctx.fillStyle = '#E0F2FE';
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + 46, 9, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (worldCfg.theme === 'UZUME') {
+    const curtainColors = ['#F43F5E', '#FACC15', '#38BDF8', '#A855F7', '#4ADE80'];
+    curtainColors.forEach((col, i) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(x + 56 + i * 10, y + 30, 9, 10);
+    });
+  } else if (worldCfg.theme === 'SUSANOO') {
+    ctx.fillStyle = '#D97706';
+    ctx.fillRect(x + 12, y + 38, 10, 6);
+    ctx.fillRect(x + w - 22, y + 38, 10, 6);
+  }
+
+  // Mái đền Haiden cong nhẹ ở hai đầu
+  ctx.fillStyle = worldCfg.haidenRoof;
+  ctx.fillRect(x + 8, y + 10, w - 16, 18);
+  ctx.fillRect(x + 2, y + 6, 12, 8);
+  ctx.fillRect(x + w - 14, y + 6, 12, 8);
+  ctx.fillStyle = worldCfg.haidenTrim;
+  ctx.fillRect(x + 16, y + 8, w - 32, 4);
+
+  // Sợi dây thừng bện Shimenawa to bản treo ngang mái hiên
+  ctx.fillStyle = '#D97706';
+  ctx.fillRect(x + 34, y + 27, w - 68, 6);
+  ctx.fillStyle = '#FACC15';
+  for (let sx = x + 38; sx < x + w - 42; sx += 10) {
+    ctx.fillRect(sx, y + 28, 5, 4);
+  }
+
+  // 5 dải giấy trắng hình ziczac (Shide) treo rủ xuống
+  ctx.fillStyle = '#FFFFFF';
+  for (let i = 0; i < 5; i++) {
+    const shideX = x + 44 + i * 17;
+    ctx.fillRect(shideX, y + 33, 4, 4);
+    ctx.fillRect(shideX + 2, y + 37, 4, 4);
+    ctx.fillRect(shideX, y + 41, 4, 4);
+  }
+}
+
+// Vẽ Cổng Torii lớn (3 ô ngang x 2 ô dọc)
+function drawGrandTorii(camX, camY, centerCol, row, colorPrimary, colorRoof, isMossy = false) {
+  const x = (centerCol - 1 - camX) * TILE_SIZE;
+  const y = (row - 1 - camY) * TILE_SIZE;
+  const w = 3 * TILE_SIZE;
+  const h = 2 * TILE_SIZE;
+
+  if (x + w < 0 || x > canvas.width || y + h < 0 || y > canvas.height) return;
+
+  ctx.fillStyle = colorPrimary;
+  ctx.fillRect(x + 18, y + 16, 10, h - 16);
+  ctx.fillRect(x + w - 28, y + 16, 10, h - 16);
+  ctx.fillRect(x + 10, y + 26, w - 20, 6);
+
+  ctx.fillStyle = colorRoof;
+  ctx.fillRect(x + 2, y + 10, w - 4, 8);
+  ctx.fillRect(x, y + 7, 8, 5);
+  ctx.fillRect(x + w - 8, y + 7, 8, 5);
+
+  ctx.fillStyle = '#18181B';
+  ctx.fillRect(x + w / 2 - 6, y + 18, 12, 12);
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + w / 2 - 6, y + 18, 12, 12);
+
+  if (isMossy) {
+    ctx.fillStyle = '#4ADE80';
+    ctx.fillRect(x + 6, y + 10, 14, 3);
+    ctx.fillRect(x + w - 24, y + 10, 12, 3);
+    ctx.fillRect(x + 18, y + h - 10, 10, 6);
+    ctx.fillRect(x + w - 28, y + h - 8, 10, 5);
+  }
+}
+
 function renderTitleAme() {
   const titleCanvas = document.getElementById('title-ame-canvas');
   if (titleCanvas) {
@@ -540,67 +974,6 @@ function renderTitleAme() {
 }
 
 // ==========================================
-// 6. BẢN ĐỒ NHÂN GIỚI & NGOẠI CẢNH LINH GIỚI (28x24)
-// ==========================================
-const realShrineMap = [
-  [1, 1, 1, 1, 1, 1, 3, 3, 3, 1, 1, 1, 1, 1, 1],
-  [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
-  [1, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
-  [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
-  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-];
-
-function generateSpiritMap() {
-  const rows = 24, cols = 28;
-  const map = Array.from({ length: rows }, () => Array(cols).fill(0));
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1) map[r][c] = 1;
-    }
-  }
-
-  map[0][13] = 3; map[0][14] = 3; map[0][15] = 3;
-
-  for (let c = 2; c <= 9; c++) { map[8][c] = 1; map[16][c] = 1; }
-  for (let c = 18; c <= 25; c++) { map[8][c] = 1; map[16][c] = 1; }
-  for (let r = 2; r <= 7; r++) { map[r][10] = 1; map[r][18] = 1; }
-
-  // Đèn đá hồi phục HP (4)
-  map[18][12] = 4; map[18][16] = 4; map[10][14] = 4;
-
-  // Bệ Thỉnh Bùa Ofuda miễn phí (7) ở Quảng trường Nam & Giao lộ Trung tâm
-  map[18][13] = 7; map[10][13] = 7;
-
-  GYM_LEADERS.forEach(gym => {
-    map[gym.entranceY][gym.entranceX] = 5;
-  });
-
-  const grassZones = [
-    [18, 21, 3, 8], [18, 21, 19, 24],
-    [10, 14, 6, 9], [10, 14, 18, 21],
-    [2, 6, 6, 9],   [2, 6, 18, 21],
-    [12, 15, 2, 5], [12, 15, 22, 25]
-  ];
-  grassZones.forEach(([r1, r2, c1, c2]) => {
-    for (let r = r1; r <= r2; r++) {
-      for (let c = c1; c <= c2; c++) {
-        if (map[r][c] === 0) map[r][c] = 2;
-      }
-    }
-  });
-
-  return map;
-}
-let spiritRealmMap = generateSpiritMap();
-
-// ==========================================
 // 7. TRẠNG THÁI GAME, ĐỘI HÌNH & SAVE/LOAD
 // ==========================================
 let gameState = 'TITLE';
@@ -609,7 +982,6 @@ let dialogueQueue = [];
 let inBattleModalMode = false;
 let showAmeYokaidexTip = false;
 let hasSeenBattleTutorial = false;
-let triggeredZones = { inari: false, susanoo: false, amaterasu: false };
 let lastActionTime = Date.now();
 
 function resetIdleTimer() {
@@ -617,8 +989,8 @@ function resetIdleTimer() {
 }
 
 setInterval(() => {
-  if (gameState === 'EXPLORE' && currentRealm === 'SPIRIT' && ameNPC.joined) {
-    if (Date.now() - lastActionTime >= 14000) {
+  if (gameState === 'EXPLORE' && currentRealm !== 'REAL' && ameNPC.joined) {
+    if (Date.now() - lastActionTime >= 15000) {
       resetIdleTimer();
       queueDialogues([{ speaker: 'Ame 🎀', text: AME_DIALOGUES.idle }]);
     }
@@ -681,9 +1053,10 @@ function getInitialBag() {
   ];
 }
 
+// Người chơi bắt đầu ở lối vào phía Nam (cột 8, hàng 13), nhìn thẳng qua Cổng Torii tới Chính Điện ở giữa map
 const player = {
-  x: 7, y: 8,
-  prevX: 7, prevY: 9,
+  x: 8, y: 13,
+  prevX: 8, prevY: 13,
   dirX: 0, dirY: -1,
   party: [],
   bag: getInitialBag(),
@@ -708,17 +1081,12 @@ function registerDexCaught(entityId) {
   }
 }
 
-const ameNPC = { x: 14, y: 17, joined: false };
+const ameNPC = { x: 11, y: 13, joined: false };
 
 function getDefeatedGymsCount() {
   return GYM_LEADERS.filter(g => g.defeated).length;
 }
 
-// ==========================================
-// TRẦN CẤP ĐỘ CỦA AME THEO SỐ THẦN ẤN
-// 0 Ấn: Lv.10 | 1 Ấn: Lv.13 | 2 Ấn: Lv.16
-// 3 Ấn: Lv.19 | 4 Ấn: Lv.22 | 5 Ấn: Lv.25
-// ==========================================
 function getAmeLevelCap() {
   const count = getDefeatedGymsCount();
   const LEVEL_CAPS = [10, 13, 16, 19, 22, 25];
@@ -776,8 +1144,8 @@ function saveGame() {
     ameJoined: ameNPC.joined,
     showAmeYokaidexTip,
     hasSeenBattleTutorial,
-    triggeredZones,
     defeatedGyms: GYM_LEADERS.filter(g => g.defeated).map(g => g.id),
+    talkedNpcs: STORY_NPCS.filter(n => n.talked).map(n => n.id),
     questHint: document.getElementById('quest-hint').textContent
   };
 
@@ -787,9 +1155,6 @@ function saveGame() {
 }
 
 function migrateSaveData(data) {
-  const defaultZones = { inari: false, susanoo: false, amaterasu: false };
-  data.triggeredZones = { ...defaultZones, ...(data.triggeredZones || {}) };
-
   const freshAme = createAmeData();
   data.player.party = (data.player.party || []).map(member => {
     if (member.isAme) {
@@ -824,7 +1189,7 @@ function loadGame() {
 
   try {
     const data = migrateSaveData(JSON.parse(raw));
-    currentRealm = data.currentRealm || 'REAL';
+    currentRealm = WORLD_MAPS[data.currentRealm] ? data.currentRealm : 'SPIRIT';
     player.x = data.player.x;
     player.y = data.player.y;
     player.prevX = data.player.prevX;
@@ -839,18 +1204,16 @@ function loadGame() {
     ameNPC.joined = Boolean(data.ameJoined);
     showAmeYokaidexTip = Boolean(data.showAmeYokaidexTip);
     hasSeenBattleTutorial = Boolean(data.hasSeenBattleTutorial);
-    triggeredZones = data.triggeredZones;
 
     const defeatedSet = new Set(data.defeatedGyms || []);
-    GYM_LEADERS.forEach(g => {
-      g.defeated = defeatedSet.has(g.id);
-    });
+    GYM_LEADERS.forEach(g => { g.defeated = defeatedSet.has(g.id); });
+
+    const talkedSet = new Set(data.talkedNpcs || []);
+    STORY_NPCS.forEach(n => { n.talked = talkedSet.has(n.id); });
 
     if (data.questHint) {
       document.getElementById('quest-hint').textContent = data.questHint;
     }
-
-    localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(data));
 
     document.getElementById('title-screen').classList.add('hidden');
     document.getElementById('ending-screen').classList.add('hidden');
@@ -866,17 +1229,9 @@ function loadGame() {
 
 function updateHUD() {
   const realmEl = document.getElementById('hud-realm');
-  if (currentRealm === 'REAL') {
-    realmEl.textContent = 'Đền Trần Gian';
-    realmEl.className = 'text-amber-300';
-  } else if (currentRealm === 'SPIRIT') {
-    const reg = getSpiritRegionInfo(player.x, player.y);
-    realmEl.textContent = reg.name;
-    realmEl.className = 'text-purple-300';
-  } else if (SHRINE_INTERIORS[currentRealm]) {
-    realmEl.textContent = SHRINE_INTERIORS[currentRealm].name;
-    realmEl.className = 'text-rose-300';
-  }
+  const cfg = getCurrentWorldConfig();
+  realmEl.textContent = cfg.name;
+  realmEl.className = currentRealm === 'REAL' ? 'text-amber-300' : (currentRealm === 'SPIRIT' ? 'text-purple-300' : 'text-rose-300');
 
   document.getElementById('hud-badges').textContent = `${getDefeatedGymsCount()}/5`;
 
@@ -894,7 +1249,7 @@ function updateHUD() {
 }
 
 // ==========================================
-// 8. VẼ BẢN ĐỒ FULL SCREEN MOBILE & TỐI ƯU CẢM ỨNG
+// 8. VẼ BẢN ĐỒ PIXEL ART & HIỆU ỨNG MÔI TRƯỜNG
 // ==========================================
 function syncViewportCanvasSize() {
   const frame = document.getElementById('game-frame');
@@ -902,7 +1257,6 @@ function syncViewportCanvasSize() {
   const rect = frame.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
 
-  // PC phóng 1.5x (48px/ô) cho nét và vừa mắt; Mobile giữ 1.0x (32px/ô)
   const scale = window.innerWidth >= 768 ? 1.5 : 1;
   VIEW_COLS = Math.max(11, Math.ceil(rect.width / (TILE_SIZE * scale)));
   VIEW_ROWS = Math.max(9, Math.ceil(rect.height / (TILE_SIZE * scale)));
@@ -914,13 +1268,6 @@ function syncViewportCanvasSize() {
     canvas.height = targetH;
     ctx.imageSmoothingEnabled = false;
   }
-}
-
-function getActiveMapData() {
-  if (currentRealm === 'REAL') return realShrineMap;
-  if (currentRealm === 'SPIRIT') return spiritRealmMap;
-  if (SHRINE_INTERIORS[currentRealm]) return SHRINE_INTERIORS[currentRealm].map;
-  return spiritRealmMap;
 }
 
 function getCameraCoords(mapCols, mapRows) {
@@ -947,12 +1294,14 @@ function drawTileAuraRing(px, py, color) {
 function drawGame() {
   syncViewportCanvasSize();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const map = getActiveMapData();
+
+  const cfg = getCurrentWorldConfig();
+  const map = cfg.map;
   const mapRows = map.length;
   const mapCols = map[0].length;
-  const shrineTheme = SHRINE_INTERIORS[currentRealm] || null;
   const { camX, camY } = getCameraCoords(mapCols, mapRows);
 
+  // 1. Vẽ lớp nền & các vật thể trên từng ô
   for (let r = 0; r < VIEW_ROWS; r++) {
     for (let c = 0; c < VIEW_COLS; c++) {
       const mapR = camY + r;
@@ -962,70 +1311,59 @@ function drawGame() {
       const px = c * TILE_SIZE;
       const py = r * TILE_SIZE;
 
-      if (shrineTheme) {
-        ctx.fillStyle = shrineTheme.floorColor;
-      } else {
-        ctx.fillStyle = currentRealm === 'REAL' ? '#E7DEC8' : '#2E1065';
-      }
+      ctx.fillStyle = cfg.floorColor;
       ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
 
-      if (!isOutOfBounds && currentRealm === 'SPIRIT' && ((mapC >= 13 && mapC <= 15) || (mapR >= 11 && mapR <= 13))) {
-        ctx.fillStyle = '#3B0764';
-        ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-      }
-      if (!isOutOfBounds && shrineTheme && mapC >= 6 && mapC <= 8 && mapR >= 2 && mapR <= 9) {
-        ctx.fillStyle = shrineTheme.carpetColor;
-        ctx.globalAlpha = 0.28;
-        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        ctx.globalAlpha = 1.0;
+      // Lối đi trung tâm ở Thánh Vực & 5 Lãnh Địa
+      if (!isOutOfBounds && mapC >= 10 && mapC <= 12 && currentRealm !== 'REAL') {
+        ctx.fillStyle = cfg.pathColor;
+        ctx.fillRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
       }
 
       if (tile === 1) {
-        ctx.fillStyle = shrineTheme ? shrineTheme.wallColor : (currentRealm === 'REAL' ? '#2D4A3E' : '#1E1B4B');
+        ctx.fillStyle = cfg.wallColor;
         ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        ctx.fillStyle = shrineTheme ? shrineTheme.carpetColor : (currentRealm === 'REAL' ? '#1B2E26' : '#4C1D95');
-        ctx.fillRect(px + 7, py + 7, TILE_SIZE - 14, TILE_SIZE - 14);
+        ctx.fillStyle = cfg.wallAccent;
+        if (cfg.theme === 'TSUKUYOMI') {
+          ctx.fillRect(px + 6, py + 2, 5, TILE_SIZE - 4);
+          ctx.fillRect(px + 19, py + 2, 5, TILE_SIZE - 4);
+          ctx.fillStyle = '#022C22';
+          ctx.fillRect(px + 6, py + 14, 5, 2);
+          ctx.fillRect(px + 19, py + 20, 5, 2);
+        } else if (cfg.theme === 'ANCIENT') {
+          // Cây tuyết tùng tầng lá xanh đậm
+          ctx.fillRect(px + 8, py + 4, 16, 10);
+          ctx.fillRect(px + 5, py + 12, 22, 12);
+          ctx.fillStyle = '#451A03';
+          ctx.fillRect(px + 13, py + 24, 6, 6);
+        } else {
+          ctx.fillRect(px + 7, py + 7, TILE_SIZE - 14, TILE_SIZE - 14);
+        }
       } else if (tile === 2) {
-        ctx.fillStyle = '#0D9488';
+        ctx.fillStyle = cfg.grassColor;
         ctx.fillRect(px + 2, py + 4, TILE_SIZE - 4, TILE_SIZE - 6);
-        ctx.fillStyle = '#2DD4BF';
+        ctx.fillStyle = cfg.grassBlade;
         ctx.fillRect(px + 6, py + 8, 4, 12);
         ctx.fillRect(px + 14, py + 6, 4, 14);
         ctx.fillRect(px + 22, py + 10, 4, 10);
-      } else if (tile === 3) {
-        const isUnlocked = getDefeatedGymsCount() >= 5;
-        const gateColor = currentRealm === 'REAL' ? '#DC2626' : (isUnlocked ? '#38BDF8' : '#9333EA');
-        ctx.fillStyle = gateColor;
-        ctx.fillRect(px + 2, py + 4, TILE_SIZE - 4, 8);
-        ctx.fillRect(px + 6, py + 12, 6, 18);
-        ctx.fillRect(px + 20, py + 12, 6, 18);
-        drawTileAuraRing(px, py, gateColor);
       } else if (tile === 4) {
+        // Đèn lồng đá Tōrō
         ctx.fillStyle = '#78716C';
-        ctx.fillRect(px + 10, py + 6, 12, 22);
-        ctx.fillStyle = '#4ADE80';
-        ctx.fillRect(px + 13, py + 10, 6, 6);
-        drawTileAuraRing(px, py, '#4ADE80');
-      } else if (tile === 5) {
-        const shrineGym = GYM_LEADERS.find(g => g.entranceX === mapC && g.entranceY === mapR);
-        const gateColor = shrineGym ? (shrineGym.defeated ? '#64748B' : shrineGym.color) : '#F59E0B';
-        ctx.fillStyle = '#18181B';
-        ctx.fillRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 4);
-        ctx.fillStyle = gateColor;
-        ctx.fillRect(px + 2, py + 3, TILE_SIZE - 4, 6);
-        ctx.fillRect(px + 5, py + 9, 5, 20);
-        ctx.fillRect(px + 22, py + 9, 5, 20);
-        ctx.fillStyle = '#FEF08A';
-        ctx.fillRect(px + 12, py + 14, 8, 12);
-        drawTileAuraRing(px, py, gateColor);
+        ctx.fillRect(px + 8, py + 22, 16, 6);
+        ctx.fillRect(px + 11, py + 14, 10, 8);
+        ctx.fillRect(px + 6, py + 5, 20, 4);
+        ctx.fillStyle = cfg.lanternGlow;
+        ctx.fillRect(px + 12, py + 9, 8, 5);
+        drawTileAuraRing(px, py, cfg.lanternGlow);
       } else if (tile === 6) {
+        // Vòng dịch chuyển quay về Thánh Vực
         ctx.fillStyle = '#18181B';
         ctx.fillRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
         ctx.fillStyle = '#38BDF8';
         ctx.fillRect(px + 8, py + 10, 16, 12);
         drawTileAuraRing(px, py, '#38BDF8');
       } else if (tile === 7) {
-        // Bệ Thỉnh Bùa Ofuda miễn phí
+        // Bệ Thỉnh Bùa Ofuda
         ctx.fillStyle = '#78350F';
         ctx.fillRect(px + 5, py + 16, TILE_SIZE - 10, 12);
         ctx.fillStyle = '#FDE047';
@@ -1033,30 +1371,179 @@ function drawGame() {
         ctx.fillStyle = '#DC2626';
         ctx.fillRect(px + 13, py + 7, 6, 9);
         drawTileAuraRing(px, py, '#FACC15');
+      } else if (tile === 8) {
+        // Bể tẩy uế Chōzuya
+        ctx.fillStyle = '#57534E';
+        ctx.fillRect(px + 4, py + 14, TILE_SIZE - 8, 14);
+        ctx.fillStyle = '#2DD4BF';
+        ctx.fillRect(px + 7, py + 16, TILE_SIZE - 14, 8);
+        ctx.fillStyle = '#A3E635';
+        ctx.fillRect(px + 6, py + 14, 18, 2);
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(px + 2, py + 3, TILE_SIZE - 4, 5);
+        ctx.fillRect(px + 5, py + 8, 3, 6);
+        ctx.fillRect(px + TILE_SIZE - 8, py + 8, 3, 6);
+        drawTileAuraRing(px, py, '#2DD4BF');
+      } else if (tile === 9) {
+        // Hòm công đức Saisen-bako & Chuông Suzu
+        ctx.fillStyle = '#92400E';
+        ctx.fillRect(px + 4, py + 15, TILE_SIZE - 8, 13);
+        ctx.fillStyle = '#18181B';
+        ctx.fillRect(px + 7, py + 17, TILE_SIZE - 14, 2);
+        ctx.fillRect(px + 7, py + 21, TILE_SIZE - 14, 2);
+        ctx.fillStyle = '#FACC15';
+        ctx.beginPath();
+        ctx.arc(px + 16, py + 8, 5, 0, Math.PI * 2);
+        ctx.fill();
+        drawTileAuraRing(px, py, '#FACC15');
+      } else if (tile === 10) {
+        // Tượng hộ vệ Komainu hoặc Cáo Kitsune quàng yếm đỏ
+        ctx.fillStyle = '#57534E';
+        ctx.fillRect(px + 6, py + 22, 20, 7);
+        if (cfg.statueType === 'kitsune') {
+          ctx.fillStyle = '#E5E7EB';
+          ctx.fillRect(px + 10, py + 9, 12, 13);
+          ctx.fillRect(px + 10, py + 5, 3, 4);
+          ctx.fillRect(px + 19, py + 5, 3, 4);
+          ctx.fillStyle = '#DC2626';
+          ctx.fillRect(px + 10, py + 13, 12, 3);
+          ctx.fillStyle = '#FACC15';
+          ctx.fillRect(px + 7, py + 15, 4, 5);
+        } else {
+          ctx.fillStyle = '#A8A29E';
+          ctx.fillRect(px + 8, py + 8, 16, 14);
+          ctx.fillStyle = '#78716C';
+          ctx.fillRect(px + 9, py + 6, 14, 5);
+        }
+      } else if (tile === 11) {
+        // Lối đi Senbon Torii
+        ctx.fillStyle = '#DC2626';
+        ctx.fillRect(px + 3, py + 6, 4, 24);
+        ctx.fillRect(px + 25, py + 6, 4, 24);
+        ctx.fillRect(px + 1, py + 4, 30, 5);
+        ctx.fillStyle = '#18181B';
+        ctx.fillRect(px + 3, py + 26, 4, 4);
+        ctx.fillRect(px + 25, py + 26, 4, 4);
+      } else if (tile === 12) {
+        // Trống Taiko lễ hội
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(px + 6, py + 22, 20, 6);
+        ctx.fillStyle = '#B91C1C';
+        ctx.fillRect(px + 7, py + 8, 18, 14);
+        ctx.fillStyle = '#FEF3C7';
+        ctx.fillRect(px + 9, py + 10, 14, 10);
+        drawTileAuraRing(px, py, '#F472B6');
+      } else if (tile === 13) {
+        // Hồ trăng / Sóng biển / Mây trôi
+        if (cfg.theme === 'TSUKUYOMI') {
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          if ((mapC === 5 || mapC === 16) && mapR === 9) {
+            ctx.fillStyle = '#FEF08A';
+            ctx.globalAlpha = 0.75;
+            ctx.beginPath();
+            ctx.arc(px + 16, py + 16, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1.0;
+          }
+        } else if (cfg.theme === 'SUSANOO') {
+          ctx.fillStyle = '#0284C7';
+          ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          const waveShift = Math.sin(animTick * 0.25 + mapR) * 4;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(px + 4 + waveShift, py + 10, 18, 3);
+          ctx.fillRect(px + 8 - waveShift, py + 22, 16, 3);
+        } else if (cfg.theme === 'AMATERASU') {
+          ctx.fillStyle = '#BAE6FD';
+          ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          const cloudShift = ((animTick * 0.6 + mapR * 7) % 24) - 8;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(px + 4 + cloudShift, py + 12, 20, 8);
+          ctx.fillRect(px + 8 + cloudShift, py + 8, 12, 5);
+        }
+      } else if (tile === 15) {
+        // Bia đá cổ & Giá treo thẻ gỗ Ema
+        ctx.fillStyle = '#78716C';
+        ctx.fillRect(px + 8, py + 6, 16, 22);
+        ctx.fillStyle = '#57534E';
+        ctx.fillRect(px + 6, py + 24, 20, 5);
+        ctx.fillStyle = '#FDE68A';
+        ctx.fillRect(px + 11, py + 10, 4, 5);
+        ctx.fillRect(px + 17, py + 12, 4, 5);
+        drawTileAuraRing(px, py, '#FDE68A');
+      } else if (tile === 16) {
+        // Cây Thiêng Goshinboku quấn dây Shimenawa sau Chính Điện
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(px + 10, py + 12, 12, 18);
+        ctx.fillStyle = '#15803D';
+        ctx.fillRect(px + 3, py + 2, 26, 14);
+        ctx.fillStyle = '#22C55E';
+        ctx.fillRect(px + 6, py + 4, 20, 8);
+        // Dây thừng Shimenawa & giấy Shide quấn quanh thân cây
+        ctx.fillStyle = '#FACC15';
+        ctx.fillRect(px + 9, py + 18, 14, 4);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(px + 11, py + 22, 3, 4);
+        ctx.fillRect(px + 18, py + 22, 3, 4);
+        drawTileAuraRing(px, py, '#4ADE80');
+      } else if (tile === 17) {
+        // Lối đi tham bái lát phiến đá trắng (Sandō)
+        ctx.fillStyle = '#D6CCB2';
+        ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+        ctx.fillStyle = '#F5F5F4';
+        ctx.fillRect(px + 6, py + 4, TILE_SIZE - 12, 10);
+        ctx.fillRect(px + 6, py + 18, TILE_SIZE - 12, 10);
       }
     }
   }
 
-  if (shrineTheme) {
-    const gym = GYM_LEADERS.find(g => g.id === shrineTheme.gymId);
-    if (gym) {
-      const gx = (7 - camX) * TILE_SIZE;
-      const gy = (2 - camY) * TILE_SIZE;
-      ctx.fillStyle = gym.defeated ? '#52525B' : gym.color;
-      ctx.fillRect(gx + 3, gy + 24, 26, 6);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(gx + 8, gy + 12, 16, 12);
-      ctx.fillStyle = gym.color;
-      ctx.fillRect(gx + 10, gy + 14, 12, 8);
-      ctx.fillStyle = '#FDE68A';
-      ctx.fillRect(gx + 9, gy + 4, 14, 8);
-      ctx.fillStyle = '#18181B';
-      ctx.fillRect(gx + 11, gy + 1, 10, 4);
-      drawTileAuraRing(gx, gy, gym.color);
+  // 2. Vẽ các công trình đa ô (Grand Torii & Haiden Facades)
+  if (currentRealm === 'REAL') {
+    // Chính Điện Haiden nằm gọn ở chính giữa map (cột 6..10, hàng 3..4)
+    drawHaidenFacade(camX, camY, 6, 3, cfg);
+    // Cổng Torii đá cổ phủ rêu ở lối vào phía Nam (tâm cột 8, hàng 10)
+    drawGrandTorii(camX, camY, 8, 10, '#78716C', '#57534E', true);
+  } else if (currentRealm === 'SPIRIT') {
+    const isUnlocked = getDefeatedGymsCount() >= 5;
+    drawGrandTorii(camX, camY, 11, 1, isUnlocked ? '#38BDF8' : '#9333EA', isUnlocked ? '#0284C7' : '#6B21A8', false);
+    GYM_LEADERS.forEach(gym => {
+      const gateCol = gym.defeated ? '#64748B' : gym.color;
+      drawGrandTorii(camX, camY, gym.portalX, gym.portalY, gateCol, '#18181B', false);
+    });
+  } else {
+    drawHaidenFacade(camX, camY, 9, 1, cfg);
+  }
+
+  // 3. Vẽ Vị Thần cai quản ở cuối mỗi Lãnh Địa
+  const realmGod = GYM_LEADERS.find(g => g.realmId === currentRealm);
+  if (realmGod) {
+    const gx = (realmGod.altarX - camX) * TILE_SIZE;
+    const gy = (realmGod.altarY - camY) * TILE_SIZE;
+    ctx.fillStyle = realmGod.defeated ? '#52525B' : realmGod.color;
+    ctx.fillRect(gx + 3, gy + 24, 26, 6);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(gx + 8, gy + 12, 16, 12);
+    ctx.fillStyle = realmGod.color;
+    ctx.fillRect(gx + 10, gy + 14, 12, 8);
+    ctx.fillStyle = '#FDE68A';
+    ctx.fillRect(gx + 9, gy + 4, 14, 8);
+    ctx.fillStyle = '#18181B';
+    ctx.fillRect(gx + 11, gy + 1, 10, 4);
+    drawTileAuraRing(gx, gy, realmGod.color);
+  }
+
+  // 4. Vẽ NPC kể chuyện thần thoại của lãnh địa
+  const realmNpc = STORY_NPCS.find(n => n.realmId === currentRealm);
+  if (realmNpc) {
+    const nx = (realmNpc.x - camX) * TILE_SIZE;
+    const ny = (realmNpc.y - camY) * TILE_SIZE;
+    if (nx >= -TILE_SIZE && nx < canvas.width && ny >= -TILE_SIZE && ny < canvas.height) {
+      drawStoryNpcSprite(ctx, nx, ny, realmNpc, animTick);
     }
   }
 
-  if (currentRealm === 'SPIRIT' || shrineTheme) {
+  // 5. Vẽ Ame đồng hành
+  if (currentRealm !== 'REAL') {
     const ameWorldX = ameNPC.joined ? player.prevX : ameNPC.x;
     const ameWorldY = ameNPC.joined ? player.prevY : ameNPC.y;
     const ax = (ameWorldX - camX) * TILE_SIZE;
@@ -1066,6 +1553,7 @@ function drawGame() {
     }
   }
 
+  // 6. Vẽ Nhân vật chính
   const pX = (player.x - camX) * TILE_SIZE;
   const pY = (player.y - camY) * TILE_SIZE;
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
@@ -1079,6 +1567,16 @@ function drawGame() {
   ctx.fillStyle = '#0F172A';
   ctx.fillRect(pX + 8, pY + 2, 16, 4);
 
+  // 7. Hiệu ứng cánh hoa anh đào rơi ở Phố Đèn Lồng Uzume
+  if (cfg.theme === 'UZUME') {
+    ctx.fillStyle = '#F9A8D4';
+    for (let i = 0; i < 12; i++) {
+      const sx = ((i * 53 + animTick * 2) % canvas.width);
+      const sy = ((i * 37 + animTick * 3) % canvas.height);
+      ctx.fillRect(sx, sy, 4, 3);
+    }
+  }
+
   if (gameState === 'EXPLORE' && hoveredTile) {
     const hx = hoveredTile.viewCol * TILE_SIZE;
     const hy = hoveredTile.viewRow * TILE_SIZE;
@@ -1089,6 +1587,13 @@ function drawGame() {
     ctx.restore();
   }
 }
+
+setInterval(() => {
+  if (gameState === 'EXPLORE') {
+    animTick++;
+    drawGame();
+  }
+}, 140);
 
 function getWorldTileFromPointerEvent(event) {
   const rect = canvas.getBoundingClientRect();
@@ -1154,7 +1659,7 @@ function setupMobileTouchControls() {
 document.addEventListener('DOMContentLoaded', setupMobileTouchControls);
 
 // ==========================================
-// 9. DI CHUYỂN, CHUYỂN MAP ĐỀN THỜ & SỰ KIỆN
+// 9. DI CHUYỂN, CHUYỂN LÃNH ĐỊA & TƯƠNG TÁC KIẾN TRÚC
 // ==========================================
 function startGame() {
   resetIdleTimer();
@@ -1163,15 +1668,16 @@ function startGame() {
   updateHUD();
   drawGame();
   queueDialogues([
-    { speaker: 'Dẫn Chuyện', text: 'Bạn đang ghé thăm ngôi đền cổ lúc hoàng hôn...' },
-    { speaker: 'Nhiệm Vụ', text: 'Hãy tiến lên Chính Điện phía Bắc và bấm Space (hoặc nút A) để kiểm tra.' }
+    { speaker: 'Dẫn Chuyện', text: 'Bạn đang đứng trước lối vào một ngôi đền cổ phủ rêu xanh lúc hoàng hôn...' },
+    { speaker: 'Nhiệm Vụ', text: 'Hãy bước qua Cổng Torii đá ở lối vào, tiến tới Chính Điện Haiden ở chính giữa sân đền và bấm Space (hoặc nút A).' }
   ]);
 }
 
 function resetGame() {
   resetIdleTimer();
   currentRealm = 'REAL';
-  player.x = 7; player.y = 8; player.prevX = 7; player.prevY = 9;
+  player.x = 8; player.y = 13; player.prevX = 8; player.prevY = 13;
+  player.dirX = 0; player.dirY = -1;
   player.party = [];
   player.bag = getInitialBag();
   player.seenIds = [];
@@ -1181,10 +1687,10 @@ function resetGame() {
   ameNPC.joined = false;
   showAmeYokaidexTip = false;
   hasSeenBattleTutorial = false;
-  triggeredZones = { inari: false, susanoo: false, amaterasu: false };
   GYM_LEADERS.forEach(g => g.defeated = false);
+  STORY_NPCS.forEach(n => n.talked = false);
   document.getElementById('ending-screen').classList.add('hidden');
-  document.getElementById('quest-hint').textContent = '🎯 Nhiệm vụ: Khám phá ngôi đền và tiến tới Chính Điện phía Bắc.';
+  document.getElementById('quest-hint').textContent = '🎯 Nhiệm vụ: Đi qua Cổng Torii lối vào và tiến tới Chính Điện Haiden ở trung tâm.';
   updateHUD();
   gameState = 'EXPLORE';
   drawGame();
@@ -1233,28 +1739,9 @@ function warpToMap(targetRealm, targetX, targetY, prevX, prevY, afterWarpCallbac
   }, 320);
 }
 
-function checkZoneTriggers() {
-  if (currentRealm !== 'SPIRIT' || !ameNPC.joined) return false;
-
-  if (!triggeredZones.inari && player.x >= 7 && player.x <= 9 && player.y >= 11 && player.y <= 13) {
-    triggeredZones.inari = true;
-    queueDialogues([{ speaker: 'Ame 🎀', text: AME_DIALOGUES.nearInari }]);
-    return true;
-  }
-
-  if (!triggeredZones.susanoo && player.x >= 18 && player.x <= 20 && player.y >= 11 && player.y <= 13) {
-    triggeredZones.susanoo = true;
-    queueDialogues([{ speaker: 'Ame 🎀', text: AME_DIALOGUES.nearSusanoo }]);
-    return true;
-  }
-
-  if (!triggeredZones.amaterasu && player.x >= 12 && player.x <= 16 && player.y >= 6 && player.y <= 8) {
-    triggeredZones.amaterasu = true;
-    queueDialogues([{ speaker: 'Ame 🎀', text: AME_DIALOGUES.nearAmaterasu }]);
-    return true;
-  }
-
-  return false;
+function isTileWalkable(tile) {
+  // Các ô đi được: 0 (sàn), 2 (cỏ/lúa), 6 (vòng về), 11 (lối đi Senbon Torii), 14 (dưới vòm Torii lớn), 17 (đường lát đá Sandō)
+  return tile === 0 || tile === 2 || tile === 6 || tile === 11 || tile === 14 || tile === 17;
 }
 
 function movePlayer(dx, dy) {
@@ -1263,35 +1750,36 @@ function movePlayer(dx, dy) {
   player.dirX = dx; player.dirY = dy;
   const nextX = player.x + dx;
   const nextY = player.y + dy;
-  const map = getActiveMapData();
-  const shrineTheme = SHRINE_INTERIORS[currentRealm];
+  const cfg = getCurrentWorldConfig();
+  const map = cfg.map;
 
   if (currentRealm === 'SPIRIT' && !ameNPC.joined && nextX === ameNPC.x && nextY === ameNPC.y) {
     meetAme();
     return;
   }
 
-  if (shrineTheme && nextX === 7 && nextY === 2) return;
+  const realmGod = GYM_LEADERS.find(g => g.realmId === currentRealm);
+  if (realmGod && nextX === realmGod.altarX && nextY === realmGod.altarY) return;
+
+  const realmNpc = STORY_NPCS.find(n => n.realmId === currentRealm);
+  if (realmNpc && nextX === realmNpc.x && nextY === realmNpc.y) return;
 
   if (nextY >= 0 && nextY < map.length && nextX >= 0 && nextX < map[0].length) {
     const tile = map[nextY][nextX];
-    if (tile !== 1 && tile !== 3 && tile !== 4 && tile !== 5 && tile !== 7) {
+    if (isTileWalkable(tile)) {
       player.prevX = player.x; player.prevY = player.y;
       player.x = nextX; player.y = nextY;
       updateHUD();
       drawGame();
 
-      if (shrineTheme && tile === 6) {
-        const gym = GYM_LEADERS.find(g => g.id === shrineTheme.gymId);
-        const exitX = gym ? gym.entranceX : 14;
-        const exitY = gym ? gym.entranceY + 1 : 14;
-        warpToMap('SPIRIT', exitX, exitY, exitX, exitY - 1);
+      // Bước lên vòng dịch chuyển về Thánh Vực Trung Tâm
+      if (tile === 6 && realmGod) {
+        warpToMap('SPIRIT', realmGod.portalX, realmGod.portalY + 1, realmGod.portalX, realmGod.portalY);
         return;
       }
 
-      if (checkZoneTriggers()) return;
-
-      if (currentRealm === 'SPIRIT' && ameNPC.joined && tile === 2 && Math.random() < 0.28) {
+      // Gặp Yokai đặc trưng trong cỏ/lúa của từng Lãnh Địa
+      if (currentRealm !== 'REAL' && currentRealm !== 'SPIRIT' && ameNPC.joined && tile === 2 && Math.random() < 0.28) {
         startWildBattle();
       }
     }
@@ -1319,7 +1807,7 @@ function meetAme() {
   updateHUD();
   drawGame();
 
-  document.getElementById('quest-hint').textContent = '🎯 Nhiệm vụ: Bắt Yokai quanh các đền thờ (ghé Bệ Thỉnh Bùa vàng để lấy thêm bùa) & xin đủ 5 Thần Ấn!';
+  document.getElementById('quest-hint').textContent = '🎯 Nhiệm vụ: Đi qua 5 Cổng Torii Ngũ Sắc tới 5 Lãnh Địa để thu phục Yokai & xin đủ 5 Thần Ấn!';
 
   queueDialogues([
     { speaker: 'Ame 🎀', text: AME_DIALOGUES.meetPart1 },
@@ -1344,13 +1832,28 @@ function supplyCaptureTalismans() {
     const added = targetOfuda - ofuda.count;
     ofuda.count = targetOfuda;
     queueDialogues([
-      { speaker: 'Bệ Thỉnh Bùa Ofuda 🧿', text: `Linh khí hội tụ! Bạn được cấp thêm ${added} Lá Bùa Ofuda (Hiện có: ${ofuda.count} lá). Hãy dùng chúng để thu phục Yokai trong bụi cỏ!` }
+      { speaker: 'Bệ Thỉnh Bùa Ofuda 🧿', text: `Linh khí hội tụ! Bạn được cấp thêm ${added} Lá Bùa Ofuda (Hiện có: ${ofuda.count} lá). Hãy dùng chúng để thu phục Yokai tại các lãnh địa!` }
     ]);
   } else {
     queueDialogues([
-      { speaker: 'Bệ Thỉnh Bùa Ofuda 🧿', text: `Túi của bạn đã đầy đủ ${ofuda.count} Lá Bùa Ofuda rồi! Hãy ra bụi cỏ tìm Yokai đồng hành nhé.` }
+      { speaker: 'Bệ Thỉnh Bùa Ofuda 🧿', text: `Túi của bạn đã đầy đủ ${ofuda.count} Lá Bùa Ofuda rồi!` }
     ]);
   }
+}
+
+function interactWithStoryNpc(npc) {
+  const lines = [...npc.storyLines];
+  if (!npc.talked) {
+    npc.talked = true;
+    unlockGodSecretLore(npc.relatedGodId);
+
+    const existing = player.bag.find(i => i.id === npc.giftItem.id);
+    if (existing) existing.count += npc.giftItem.count;
+    else player.bag.push({ ...npc.giftItem });
+
+    lines.push({ speaker: 'Quà Kể Chuyện ✨', text: npc.giftText });
+  }
+  queueDialogues(lines);
 }
 
 function handleInteract() {
@@ -1361,31 +1864,39 @@ function handleInteract() {
 
   const checkX = player.x + player.dirX;
   const checkY = player.y + player.dirY;
-  const map = getActiveMapData();
-  const shrineTheme = SHRINE_INTERIORS[currentRealm];
+  const cfg = getCurrentWorldConfig();
+  const map = cfg.map;
 
+  // 1. Gặp Ame tại Thánh Vực Trung Tâm
   if (currentRealm === 'SPIRIT' && !ameNPC.joined && checkX === ameNPC.x && checkY === ameNPC.y) {
     meetAme();
     return;
   }
 
-  if (shrineTheme && checkX === 7 && checkY === 2) {
-    const gym = GYM_LEADERS.find(g => g.id === shrineTheme.gymId);
-    if (gym) {
-      registerDexSeen(gym.dexId);
-      if (gym.defeated) {
-        queueDialogues([{ speaker: gym.name, text: 'Ngươi đã nhận được Thần Ấn của ta rồi. Hãy tiến tới các ngôi đền khác!' }]);
-      } else {
-        const lines = [{ speaker: `${gym.name} [${gym.title}]`, text: gym.introText }];
-        if (player.party.length < 2) {
-          lines.push({ speaker: 'Ame 🎀', text: 'Đấu với các vị Thần là trận Đánh Đôi (2 linh thể), hiện chỉ có mình tớ nhưng tớ sẽ cố hết sức bảo vệ cậu!' });
-        }
-        queueDialogues(lines, () => startGymBattle(gym));
+  // 2. Nói chuyện với NPC kể chuyện thần thoại
+  const realmNpc = STORY_NPCS.find(n => n.realmId === currentRealm);
+  if (realmNpc && checkX === realmNpc.x && checkY === realmNpc.y) {
+    interactWithStoryNpc(realmNpc);
+    return;
+  }
+
+  // 3. Thách đấu Vị Thần ở Chính Điện từng Lãnh Địa
+  const realmGod = GYM_LEADERS.find(g => g.realmId === currentRealm);
+  if (realmGod && checkX === realmGod.altarX && checkY === realmGod.altarY) {
+    registerDexSeen(realmGod.dexId);
+    if (realmGod.defeated) {
+      queueDialogues([{ speaker: realmGod.name, text: 'Ngươi đã nhận được Thần Ấn của ta rồi. Hãy tới các lãnh địa khác!' }]);
+    } else {
+      const lines = [{ speaker: `${realmGod.name} [${realmGod.title}]`, text: realmGod.introText }];
+      if (player.party.length < 2) {
+        lines.push({ speaker: 'Ame 🎀', text: 'Đấu với các vị Thần là trận Đánh Đôi (2 linh thể), hiện chỉ có mình tớ nhưng tớ sẽ cố hết sức bảo vệ cậu!' });
       }
+      queueDialogues(lines, () => startGymBattle(realmGod));
     }
     return;
   }
 
+  // 4. Tương tác với các vật thể kiến trúc đền thờ
   if (map[checkY]) {
     const tile = map[checkY][checkX];
 
@@ -1394,47 +1905,102 @@ function handleInteract() {
       return;
     }
 
-    if (currentRealm === 'SPIRIT' && tile === 5) {
-      if (!ameNPC.joined) {
-        queueDialogues([{ speaker: 'Cổng Đền Phong Ấn', text: 'Hãy gặp cô gái tóc xanh ở phía Nam trước khi bước vào các ngôi đền.' }]);
+    if (tile === 8) {
+      // Bể tẩy uế Chōzuya
+      if (player.party.length > 0) {
+        player.party.forEach(m => {
+          m.hp = Math.min(m.maxHp, m.hp + Math.floor(m.maxHp * 0.3));
+        });
+        queueDialogues([{ speaker: 'Bể Tẩy Uế Chōzuya 💧', text: 'Bạn dùng gáo tre múc dòng nước xanh ngọc rửa tay thanh tẩy bụi trần. Toàn đội hồi phục 30% HP!' }]);
+      } else {
+        queueDialogues([{ speaker: 'Bể Tẩy Uế Chōzuya 💧', text: 'Bồn đá nhỏ có mái che gỗ, bên trên gác gáo tre và mặt nước xanh ngọc mát lạnh để tẩy uế trước khi vào Chính Điện.' }]);
+      }
+      return;
+    }
+
+    if (tile === 9) {
+      // Hòm công đức Saisen-bako & Chuông Suzu
+      if (currentRealm === 'REAL') {
+        warpToMap('SPIRIT', 11, 15, 11, 16, () => {
+          document.getElementById('quest-hint').textContent = '🎯 Nhiệm vụ: Nói chuyện với cô gái tóc xanh phía trước.';
+          queueDialogues([
+            { speaker: 'Chuông Suzu & Dây Shimenawa', text: 'Keng~ Keng~ Tiếng chuông đồng vang vọng dưới sợi dây thừng Shimenawa! Một khe nứt không gian mở ra hút bạn vào Thánh Vực Linh Giới!' },
+            { speaker: 'Thánh Vực Linh Giới', text: 'Điện thoại của bạn đã mất sóng... Phía trước có một cô gái tóc xanh đang vẫy tay gọi bạn.' }
+          ]);
+        });
         return;
       }
-      const gym = GYM_LEADERS.find(g => g.entranceX === checkX && g.entranceY === checkY);
+
+      if (player.party.length > 0) {
+        player.party.forEach(m => m.hp = m.maxHp);
+        queueDialogues([{ speaker: 'Hòm Công Đức & Chuông Suzu 🔔', text: 'Keng~ Keng~! Bạn thành tâm cầu nguyện trước Chính Điện Haiden. Toàn bộ đội hình đã hồi phục 100% HP!' }]);
+      }
+      return;
+    }
+
+    if (tile === 10) {
+      if (cfg.statueType === 'kitsune') {
+        queueDialogues([{ speaker: 'Tượng Cáo Kitsune Quàng Yếm Đỏ 🦊', text: 'Bức tượng cáo đá uy nghiêm quàng yếm đỏ tươi: tượng bên trái ngậm chìa khóa kho thóc, tượng bên phải ngậm cuộn kinh thư của thần Inari.' }]);
+      } else {
+        queueDialogues([{ speaker: 'Tượng Sư Tử Đá Komainu 🦁', text: 'Cặp linh thú Komainu trấn giữ bậc thang dẫn lên Chính Điện Haiden, xua đuổi tà khí xâm nhập.' }]);
+      }
+      return;
+    }
+
+    if (tile === 12) {
+      queueDialogues([
+        { speaker: 'Trống Lễ Hội Taiko 🥁', text: 'ĐÙNG! ĐÙNG! ĐÙNG! Tiếng trống Taiko vang dội khắp sân khấu Kagura!' },
+        { speaker: 'Ame 🎀', text: 'Ya-hooo! Nghe tiếng trống này là chân Ame tự động muốn nhún nhảy theo luôn ấy!' }
+      ]);
+      return;
+    }
+
+    if (tile === 15) {
+      queueDialogues([{ speaker: 'Bia Đá Cổ & Thẻ Gỗ Ema 📜', text: 'Dòng chữ khắc mờ trên đá: "Khi tiếng chuông đồng dưới dây Shimenawa ngân vang lúc hoàng hôn, cánh cửa nối liền Nhân Giới và Ngũ Đại Thần Điện sẽ mở ra."' }]);
+      return;
+    }
+
+    if (tile === 16) {
+      queueDialogues([{ speaker: 'Cây Thiêng Goshinboku 🌳', text: 'Cây tuyết tùng cổ thụ hàng trăm năm tuổi đứng sừng sững sau lưng Chính Điện, thân cây quấn sợi dây thừng bện Shimenawa tỏa linh khí ấm áp.' }]);
+      return;
+    }
+
+    // 5 Cổng Torii Ngũ Sắc tại Thánh Vực Trung Tâm
+    if (currentRealm === 'SPIRIT' && tile === 5) {
+      if (!ameNPC.joined) {
+        queueDialogues([{ speaker: 'Cổng Torii Ngũ Sắc', text: 'Hãy gặp cô gái tóc xanh ở phía Nam trước khi bước vào các lãnh địa!' }]);
+        return;
+      }
+      const gym = GYM_LEADERS.find(g => g.portalX === checkX && g.portalY === checkY);
       if (gym) {
-        warpToMap(gym.shrineRealm, 7, 8, 7, 9, () => {
-          queueDialogues([{ speaker: SHRINE_INTERIORS[gym.shrineRealm].name, text: `Bạn đã bước vào bên trong ${SHRINE_INTERIORS[gym.shrineRealm].name}. Hãy tiến lên bệ thờ phía Bắc!` }]);
+        if (gym.id === 'gym_amaterasu' && getDefeatedGymsCount() < 4) {
+          queueDialogues([
+            { speaker: 'Phong Ấn Đỉnh Thiên Sơn ☀️', text: `Cổng dẫn lên Đỉnh Thiên Sơn của Nữ Thần Amaterasu cần thu thập đủ 4 Thần Ấn trước mới mở khóa (Hiện tại: ${getDefeatedGymsCount()}/4)!` }
+          ]);
+          return;
+        }
+        const targetCfg = WORLD_MAPS[gym.realmId];
+        warpToMap(gym.realmId, 11, 17, 11, 18, () => {
+          queueDialogues([{
+            speaker: targetCfg.name,
+            text: `Bạn đã đặt chân tới ${targetCfg.name} (Yokai: ${targetCfg.specialtyText} • Lv.${targetCfg.levelRange[0]}–${targetCfg.levelRange[1]}).`
+          }]);
         });
       }
       return;
     }
 
-    if (tile === 4) {
-      if (player.party.length > 0) {
-        player.party.forEach(m => m.hp = m.maxHp);
-        queueDialogues([{ speaker: 'Đèn Đá Linh Lực', text: 'Ánh sáng xanh dịu nhẹ bao bọc lấy bạn. Toàn bộ đội hình đã hồi phục 100% HP!' }]);
+    // Cổng Phong Ấn cực Bắc tại Thánh Vực Trung Tâm
+    if (currentRealm === 'SPIRIT' && tile === 3) {
+      if (getDefeatedGymsCount() >= 5) {
+        localStorage.setItem(GAME_COMPLETED_KEY, 'true');
+        updateShintoDexLockUI();
+        gameState = 'ENDING';
+        document.getElementById('ending-screen').classList.remove('hidden');
       } else {
-        queueDialogues([{ speaker: 'Đèn Đá Cổ', text: 'Chiếc đèn đá phủ rêu phong khắc chữ Kanji cổ xưa của đền Thần đạo.' }]);
-      }
-    } else if (tile === 3) {
-      if (currentRealm === 'REAL') {
-        warpToMap('SPIRIT', 14, 20, 14, 21, () => {
-          document.getElementById('quest-hint').textContent = '🎯 Nhiệm vụ: Nói chuyện với cô gái tóc xanh phía trước.';
-          queueDialogues([
-            { speaker: 'Biến Cố!', text: 'Một khe nứt không gian hút bạn vào Linh Giới rộng lớn!' },
-            { speaker: 'Linh Giới', text: 'Điện thoại của bạn đã mất hết sóng... Phía trước có một cô gái tóc xanh đang vẫy tay gọi bạn.' }
-          ]);
-        });
-      } else if (currentRealm === 'SPIRIT') {
-        if (getDefeatedGymsCount() >= 5) {
-          localStorage.setItem(GAME_COMPLETED_KEY, 'true');
-          updateShintoDexLockUI();
-          gameState = 'ENDING';
-          document.getElementById('ending-screen').classList.remove('hidden');
-        } else {
-          queueDialogues([
-            { speaker: 'Cổng Phong Ấn', text: `Cổng trở về Nhân Giới cần đủ 5 Thần Ấn để kích hoạt (Hiện tại: ${getDefeatedGymsCount()}/5).` }
-          ]);
-        }
+        queueDialogues([
+          { speaker: 'Cổng Phong Ấn Cực Bắc', text: `Cổng trở về Nhân Giới cần đủ 5 Thần Ấn để kích hoạt (Hiện tại: ${getDefeatedGymsCount()}/5).` }
+        ]);
       }
     }
   }
@@ -1453,11 +2019,11 @@ window.addEventListener('keydown', (e) => {
 // 9B. MENU ĐIỆN THOẠI CÁ NHÂN (NHIỆM VỤ • BẢN ĐỒ • YŌKAIDEX)
 // ==========================================
 const SHRINE_DIRECTIONS = {
-  gym_inari: 'Tây Nam (Góc dưới bên trái)',
-  gym_uzume: 'Đông Bắc (Góc trên bên phải)',
-  gym_tsukuyomi: 'Tây Bắc (Góc trên bên trái)',
-  gym_susanoo: 'Đông Nam (Góc dưới bên phải)',
-  gym_amaterasu: 'Chính Bắc (Giữa phía trên)'
+  gym_inari: 'Cổng Vàng • Tây Nam Thánh Vực (Lv.8–12)',
+  gym_uzume: 'Cổng Hồng • Đông Nam Thánh Vực (Lv.11–15)',
+  gym_tsukuyomi: 'Cổng Tím • Tây Bắc Thánh Vực (Lv.14–18)',
+  gym_susanoo: 'Cổng Xanh • Đông Bắc Thánh Vực (Lv.17–21)',
+  gym_amaterasu: 'Cổng Đỏ • Chính Bắc Thánh Vực (Mở khi đủ 4 Ấn)'
 };
 
 function openPhoneModal(defaultTab = 'quest') {
@@ -1530,7 +2096,7 @@ function renderPhoneQuestTab() {
               ${done ? 'Đã nhận Ấn' : `Lv.${gym.level}`}
             </span>
           </div>
-          <p class="text-[11px] text-stone-400 mt-0.5">Hướng: ${SHRINE_DIRECTIONS[gym.id] || 'Linh Giới'}</p>
+          <p class="text-[11px] text-stone-400 mt-0.5">${SHRINE_DIRECTIONS[gym.id] || 'Linh Giới'}</p>
         </div>
       `;
     }).join('');
@@ -1538,13 +2104,13 @@ function renderPhoneQuestTab() {
 
   if (ameNoteEl) {
     if (!ameNPC.joined) {
-      ameNoteEl.textContent = 'Bạn chưa gặp người đồng hành ở Linh Giới. Hãy đi qua Cổng Torii phía Bắc Đền Trần Gian để tìm manh mối!';
+      ameNoteEl.textContent = 'Bạn chưa gặp người đồng hành ở Linh Giới. Hãy đi qua Cổng Torii lối vào và rung chuông trước Chính Điện Haiden ở giữa sân đền!';
     } else if (defeatedCount >= 5) {
-      ameNoteEl.textContent = 'Tụi mình đã có đủ 5 Thần Ấn rồi! Mau tiến thẳng lên Cổng Torii cực Bắc (giữa bản đồ phía trên) để mở đường về Nhân Giới thôi!';
+      ameNoteEl.textContent = 'Tụi mình đã có đủ 5 Thần Ấn rồi! Mau tiến thẳng lên Cổng Phong Ấn cực Bắc ở Thánh Vực Trung Tâm để về Nhân Giới thôi!';
     } else {
       const ame = player.party.find(m => m.isAme);
       const eqCount = ame?.equippedIds?.length || 0;
-      ameNoteEl.textContent = `Hiện cấp tối đa của Ame là Lv.${getAmeLevelCap()} (${defeatedCount}/5 Thần Ấn) và đang đeo ${eqCount}/2 Ấn. Hãy ghé Bệ Thỉnh Bùa (ô vàng) để lấy thêm Lá Bùa Ofuda bắt Yokai nhé!`;
+      ameNoteEl.textContent = `Hiện cấp tối đa của Ame là Lv.${getAmeLevelCap()} (${defeatedCount}/5 Thần Ấn) và đang đeo ${eqCount}/2 Ấn. Đừng quên trò chuyện với các linh thú kể chuyện (💬) ở mỗi lãnh địa để nhận quà nhé!`;
     }
   }
 }
@@ -1553,28 +2119,18 @@ function renderPhoneMapTab() {
   const mapCanvas = document.getElementById('phone-map-canvas');
   if (!mapCanvas) return;
   const mCtx = mapCanvas.getContext('2d');
-  const map = getActiveMapData();
+  const cfg = getCurrentWorldConfig();
+  const map = cfg.map;
   const rows = map.length;
   const cols = map[0].length;
-  const shrineTheme = SHRINE_INTERIORS[currentRealm] || null;
 
   const regionNameEl = document.getElementById('phone-map-region-name');
   const coordsEl = document.getElementById('phone-map-coords');
   const regionDescEl = document.getElementById('phone-map-region-desc');
 
   if (coordsEl) coordsEl.textContent = `Cột ${player.x + 1}, Hàng ${player.y + 1}`;
-
-  if (currentRealm === 'REAL') {
-    if (regionNameEl) regionNameEl.textContent = 'Đền Trần Gian';
-    if (regionDescEl) regionDescEl.textContent = 'Ngôi đền cổ tại Nhân Giới. Tiến lên Cổng Torii đỏ ở phía Bắc để bước vào câu chuyện.';
-  } else if (currentRealm === 'SPIRIT') {
-    const reg = getSpiritRegionInfo(player.x, player.y);
-    if (regionNameEl) regionNameEl.textContent = reg.name;
-    if (regionDescEl) regionDescEl.textContent = `${reg.envDesc} (Yokai đặc trưng: ${reg.specialtyText}). Ô vàng sáng là Bệ Thỉnh Bùa Ofuda.`;
-  } else if (shrineTheme) {
-    if (regionNameEl) regionNameEl.textContent = shrineTheme.name;
-    if (regionDescEl) regionDescEl.textContent = shrineTheme.envDesc;
-  }
+  if (regionNameEl) regionNameEl.textContent = cfg.name;
+  if (regionDescEl) regionDescEl.textContent = `${cfg.envDesc} (Yokai: ${cfg.specialtyText}).`;
 
   mCtx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
   const cellW = mapCanvas.width / cols;
@@ -1583,23 +2139,26 @@ function renderPhoneMapTab() {
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const tile = map[r][c];
-      let color = shrineTheme ? shrineTheme.floorColor : (currentRealm === 'REAL' ? '#D6CCB2' : '#2E1065');
+      let color = cfg.floorColor;
 
-      if (tile === 1) color = shrineTheme ? shrineTheme.wallColor : (currentRealm === 'REAL' ? '#2D4A3E' : '#17153B');
-      else if (tile === 2) color = '#0D9488';
-      else if (tile === 3) color = '#DC2626';
-      else if (tile === 4) color = '#4ADE80';
+      if (tile === 1) color = cfg.wallColor;
+      else if (tile === 2) color = cfg.grassColor;
+      else if (tile === 3 || tile === 14) color = '#DC2626';
+      else if (tile === 4 || tile === 8 || tile === 16) color = '#4ADE80';
       else if (tile === 6) color = '#38BDF8';
-      else if (tile === 7) color = '#FACC15';
+      else if (tile === 7 || tile === 9 || tile === 15) color = '#FACC15';
+      else if (tile === 11) color = '#EF4444';
+      else if (tile === 13) color = '#0284C7';
+      else if (tile === 17) color = '#F5F5F4';
       else if (tile === 5) {
-        const gym = GYM_LEADERS.find(g => g.entranceX === c && g.entranceY === r);
+        const gym = GYM_LEADERS.find(g => g.portalX === c && g.portalY === r);
         color = gym ? (gym.defeated ? '#64748B' : gym.color) : '#F59E0B';
       }
 
       mCtx.fillStyle = color;
       mCtx.fillRect(c * cellW, r * cellH, Math.ceil(cellW), Math.ceil(cellH));
 
-      if (tile === 5 || tile === 3 || tile === 7) {
+      if (tile === 5 || tile === 3 || tile === 7 || tile === 9) {
         mCtx.strokeStyle = '#FFFFFF';
         mCtx.lineWidth = 1.5;
         mCtx.strokeRect(c * cellW + 0.5, r * cellH + 0.5, cellW - 1, cellH - 1);
@@ -1607,16 +2166,10 @@ function renderPhoneMapTab() {
     }
   }
 
-  if (shrineTheme) {
-    mCtx.fillStyle = '#FACC15';
-    mCtx.fillRect(7 * cellW, 2 * cellH, cellW, cellH);
-  }
-
-  if (currentRealm === 'SPIRIT' || shrineTheme) {
-    const ax = ameNPC.joined ? player.prevX : ameNPC.x;
-    const ay = ameNPC.joined ? player.prevY : ameNPC.y;
-    mCtx.fillStyle = '#38BDF8';
-    mCtx.fillRect(ax * cellW + 1, ay * cellH + 1, Math.max(4, cellW - 2), Math.max(4, cellH - 2));
+  const realmGod = GYM_LEADERS.find(g => g.realmId === currentRealm);
+  if (realmGod) {
+    mCtx.fillStyle = realmGod.color;
+    mCtx.fillRect(realmGod.altarX * cellW, realmGod.altarY * cellH, cellW, cellH);
   }
 
   const px = player.x * cellW;
@@ -1814,9 +2367,7 @@ function useBagItem(idx) {
   const ame = player.party.find(m => m.isAme);
 
   if (item.type === 'phone') {
-    if (item.hasYokaidex) {
-      showAmeYokaidexTip = false;
-    }
+    if (item.hasYokaidex) showAmeYokaidexTip = false;
     document.getElementById('bag-modal').classList.add('hidden');
     openPhoneModal('quest');
     return;
@@ -1824,9 +2375,8 @@ function useBagItem(idx) {
 
   if (item.type === 'equip') {
     const eqIdx = ame.equippedIds.indexOf(item.id);
-    if (eqIdx !== -1) {
-      ame.equippedIds.splice(eqIdx, 1);
-    } else {
+    if (eqIdx !== -1) ame.equippedIds.splice(eqIdx, 1);
+    else {
       if (ame.equippedIds.length >= 2) ame.equippedIds.shift();
       ame.equippedIds.push(item.id);
     }
@@ -1870,7 +2420,7 @@ function useBagItem(idx) {
 }
 
 // ==========================================
-// ỨNG DỤNG YŌKAIDEX (ẨN THÔNG TIN KHI CHƯA GẶP / BẮT)
+// ỨNG DỤNG YŌKAIDEX
 // ==========================================
 let ydexFiltered = [];
 
@@ -1928,6 +2478,7 @@ function selectYokaidexEntry(idx) {
 
   const isCaught = player.caughtIds.includes(item.id);
   const isSeen = isCaught || player.seenIds.includes(item.id);
+  const unlockedLoreIds = getUnlockedLoreIds();
 
   document.querySelectorAll('.ydex-row').forEach((row, rIdx) => {
     row.classList.toggle('bg-amber-300', rIdx === idx);
@@ -1951,6 +2502,11 @@ function selectYokaidexEntry(idx) {
   const movesEl = document.getElementById('ydex-moves');
   movesEl.innerHTML = '';
 
+  const secretNpc = STORY_NPCS.find(n => n.relatedGodId === item.id);
+  const secretLoreSuffix = (secretNpc && unlockedLoreIds.includes(item.id))
+    ? `\n\n${secretNpc.secretLore}`
+    : '';
+
   if (!isSeen) {
     imgEl.classList.add('hidden');
     unknownIcon.classList.remove('hidden');
@@ -1961,7 +2517,7 @@ function selectYokaidexEntry(idx) {
     document.getElementById('ydex-name').textContent = '????? (Chưa khám phá)';
     document.getElementById('ydex-element').textContent = '???';
     statsBox.textContent = 'HP: ???  |  ATK: ???  |  DEF: ???  |  SPD: ???';
-    document.getElementById('ydex-lore').textContent = 'Chưa có dữ liệu! Hãy khám phá các bụi cỏ quanh từng ngôi đền ở Linh Giới để chạm trán thực thể này.';
+    document.getElementById('ydex-lore').textContent = 'Chưa có dữ liệu! Hãy khám phá 5 Lãnh Địa Thần Thoại để chạm trán thực thể này.' + secretLoreSuffix;
 
     movesEl.innerHTML = `<div class="bg-stone-200 border border-stone-500 px-2 py-1.5 text-stone-600 text-center font-bold">🔒 Dữ liệu chiêu thức đang bị khóa</div>`;
     return;
@@ -1981,7 +2537,7 @@ function selectYokaidexEntry(idx) {
 
     const st = item.stats || { hp: '?', atk: '?', def: '?', spd: '?' };
     statsBox.textContent = `HP: ${st.hp}  |  ATK: ${st.atk}  |  DEF: ${st.def}  |  SPD: ${st.spd}`;
-    document.getElementById('ydex-lore').textContent = item.details;
+    document.getElementById('ydex-lore').textContent = item.details + secretLoreSuffix;
 
     (item.moves || []).forEach(m => {
       const tag = document.createElement('div');
@@ -2000,7 +2556,7 @@ function selectYokaidexEntry(idx) {
     statusBadge.className = 'bg-sky-500 text-white px-1 font-bold text-[10px]';
 
     statsBox.textContent = 'HP: ???  |  ATK: ???  |  DEF: ???  |  SPD: ??? (Thu phục để mở)';
-    document.getElementById('ydex-lore').textContent = `${item.summary} (Hãy thu phục bằng Lá Bùa Ofuda hoặc đánh bại để mở khóa truyền thuyết chi tiết!)`;
+    document.getElementById('ydex-lore').textContent = `${item.summary} (Hãy thu phục bằng Lá Bùa Ofuda hoặc đánh bại để mở khóa truyền thuyết chi tiết!)` + secretLoreSuffix;
 
     movesEl.innerHTML = `<div class="bg-amber-100 border border-amber-600 px-2 py-1.5 text-stone-800 text-center">👁️ Đã ghi nhận hệ <strong>${item.element}</strong>. Thu phục để giải mã bộ 4 chiêu thức!</div>`;
   }
@@ -2027,12 +2583,12 @@ function createCombatModifiers() {
 function startWildBattle() {
   resetIdleTimer();
   try {
+    const cfg = getCurrentWorldConfig();
     const pool = typeof shintoEntities !== 'undefined'
       ? shintoEntities.filter(e => e.category === 'yokai' || e.id === 'kodama')
       : [];
 
-    const regionInfo = getSpiritRegionInfo(player.x, player.y);
-    const tpl = pickRegionalYokai(pool, regionInfo.weights) || {
+    const tpl = pickRegionalYokai(pool, cfg.yokaiWeights) || {
       id: 'tanuki',
       name: 'Bake-danuki',
       image: 'https://images.unsplash.com/photo-1589656966895-2f33e7653819?auto=format&fit=crop&w=600&q=80',
@@ -2044,7 +2600,15 @@ function startWildBattle() {
     };
 
     registerDexSeen(tpl.id);
-    const st = tpl.stats || { hp: 150, atk: 22, def: 16, spd: 20 };
+    const [minLv, maxLv] = cfg.levelRange || [5, 8];
+    const wildLv = minLv + Math.floor(Math.random() * (maxLv - minLv + 1));
+    const scaleFactor = 1 + Math.max(0, wildLv - 6) * 0.08;
+    const baseSt = tpl.stats || { hp: 150, atk: 22, def: 16, spd: 20 };
+
+    const scaledHp = Math.floor(baseSt.hp * scaleFactor);
+    const scaledAtk = Math.floor(baseSt.atk * scaleFactor);
+    const scaledDef = Math.floor(baseSt.def * scaleFactor);
+    const scaledSpd = Math.floor(baseSt.spd * scaleFactor);
 
     gameState = 'BATTLE';
     isTurnBusy = false;
@@ -2059,19 +2623,19 @@ function startWildBattle() {
         id: tpl.id,
         name: tpl.name,
         image: tpl.image,
-        level: 5 + Math.floor(Math.random() * 4),
-        hp: st.hp,
-        maxHp: st.hp,
-        atk: st.atk,
-        def: st.def,
-        spd: st.spd,
+        level: wildLv,
+        hp: scaledHp,
+        maxHp: scaledHp,
+        atk: scaledAtk,
+        def: scaledDef,
+        spd: scaledSpd,
         moves: tpl.moves || [{ name: 'Tập Kích', type: 'Vật Lý', power: 35, effect: 'damage' }],
         mods: createCombatModifiers()
       }
     };
 
     closeBattleAuraModal();
-    setupBattleScreen(`⚠️ ${currentBattle.enemy.name} (${regionInfo.name}) xuất hiện!`);
+    setupBattleScreen(`⚠️ ${currentBattle.enemy.name} (Lv.${wildLv} • ${cfg.name}) xuất hiện!`);
 
     if (!hasSeenBattleTutorial) {
       hasSeenBattleTutorial = true;
@@ -2188,8 +2752,8 @@ function updateBattleUI() {
   const envBadge = document.getElementById('battle-env-badge');
   if (envBadge) {
     if (currentBattle.type === 'GYM' && currentBattle.gymRef) {
-      const shrineInfo = SHRINE_INTERIORS[currentBattle.gymRef.shrineRealm];
-      envBadge.textContent = `⛩️ ${shrineInfo ? shrineInfo.name : 'Thần Điện'}`;
+      const realmCfg = WORLD_MAPS[currentBattle.gymRef.realmId];
+      envBadge.textContent = `⛩️ ${realmCfg ? realmCfg.name : 'Thần Điện'}`;
       envBadge.classList.remove('hidden');
     } else {
       envBadge.classList.add('hidden');
@@ -2751,11 +3315,11 @@ function attemptCatchWildSpirit(ofudaItem) {
 }
 
 function handlePartyDefeat() {
-  document.getElementById('battle-log').textContent = '💫 Cả đội đã gục ngã! Ame đang đưa cậu về Sảnh Linh Giới hồi sức...';
+  document.getElementById('battle-log').textContent = '💫 Cả đội đã gục ngã! Ame đang đưa cậu về Thánh Vực Trung Tâm hồi sức...';
   setTimeout(() => {
     player.party.forEach(m => m.hp = m.maxHp);
     currentRealm = 'SPIRIT';
-    player.x = 14; player.y = 20; player.prevX = 14; player.prevY = 21;
+    player.x = 11; player.y = 15; player.prevX = 11; player.prevY = 16;
     endBattle();
   }, 1500);
 }
@@ -2786,7 +3350,7 @@ function grantExpToMember(member, amount, levelUps, maxLevel = 99) {
 }
 
 function handleBattleVictory() {
-  const expGain = currentBattle.type === 'GYM' ? 100 : 50;
+  const expGain = currentBattle.type === 'GYM' ? 300 : (90 + currentBattle.enemy.level * 12);
   const levelUps = [];
   const ameCap = getAmeLevelCap();
   let extraNote = '';
@@ -2840,7 +3404,9 @@ function handleBattleVictory() {
       const count = getDefeatedGymsCount();
       const newCap = getAmeLevelCap();
       if (count >= 5) {
-        document.getElementById('quest-hint').textContent = '✨ Đã đủ Ngũ Thần Ấn! Hãy tiến lên Cổng Torii cực Bắc ở Linh Giới để trở về Nhân Giới!';
+        document.getElementById('quest-hint').textContent = '✨ Đã đủ Ngũ Thần Ấn! Hãy quay lại Thánh Vực Trung Tâm và mở Cổng Phong Ấn cực Bắc!';
+      } else if (count === 4) {
+        document.getElementById('quest-hint').textContent = `☀️ Đã đủ 4 Thần Ấn (Ame mở trần Lv.${newCap})! Cổng lên Đỉnh Thiên Sơn (Amaterasu) tại Thánh Vực đã mở!`;
       } else {
         document.getElementById('quest-hint').textContent = `🎯 Nhiệm vụ: Đã thu thập ${count}/5 Thần Ấn (Trần cấp Ame mở lên Lv.${newCap}). Mở [Túi Đồ] để trang bị!`;
       }
@@ -2902,7 +3468,7 @@ function openBattleAuraModal(focusType = 'aura') {
   if (!currentBattle || currentBattle.type !== 'GYM' || !currentBattle.gymRef) return;
 
   const gym = currentBattle.gymRef;
-  const interior = SHRINE_INTERIORS[gym.shrineRealm];
+  const realmCfg = WORLD_MAPS[gym.realmId];
   const modal = document.getElementById('battle-aura-modal');
   if (!modal) return;
 
@@ -2914,9 +3480,9 @@ function openBattleAuraModal(focusType = 'aura') {
   const tipEl = document.getElementById('aura-modal-tip');
 
   if (focusType === 'env') {
-    tagEl.textContent = '⛩️ MÔI TRƯỜNG ĐỀN THỜ';
+    tagEl.textContent = '⛩️ MÔI TRƯỜNG LÃNH ĐỊA';
     tagEl.className = 'bg-sky-300 text-stone-900 px-2 py-0.5 text-xs md:text-sm font-bold uppercase shrink-0';
-    titleEl.textContent = interior ? interior.name : gym.title;
+    titleEl.textContent = realmCfg ? realmCfg.name : gym.title;
   } else {
     tagEl.textContent = '✨ HÀO QUANG THẦN LINH';
     tagEl.className = 'bg-amber-400 text-stone-900 px-2 py-0.5 text-xs md:text-sm font-bold uppercase shrink-0';
@@ -2924,9 +3490,9 @@ function openBattleAuraModal(focusType = 'aura') {
   }
 
   effectEl.textContent = gym.passive.startMsg;
-  envNameEl.textContent = `⛩️ Môi Trường: ${interior ? interior.name : gym.title}`;
-  envDescEl.textContent = interior
-    ? interior.envDesc
+  envNameEl.textContent = `⛩️ Lãnh Địa: ${realmCfg ? realmCfg.name : gym.title}`;
+  envDescEl.textContent = realmCfg
+    ? realmCfg.envDesc
     : `Không gian linh khí của ${gym.name} bao phủ toàn bộ chiến trường.`;
   tipEl.textContent = GOD_BATTLE_TACTICS[gym.passive.id] || 'Quan sát kỹ hiệu ứng hào quang để chọn chiêu thức khắc chế phù hợp!';
 
