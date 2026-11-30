@@ -143,3 +143,18 @@ img,
 .cursor-blink {
   animation: blink 1s steps(2) infinite;
 }
+
+/* Tách biệt rendering ảnh pixel và ảnh minh họa */
+.img-pixel,
+#enemy-sprite,
+#enemy-sprite-1,
+[id^="battle-ally-img-"] {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.img-illustration,
+#ydex-img,
+#dex-img {
+  image-rendering: auto;
+}
