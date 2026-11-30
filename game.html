@@ -21,6 +21,9 @@
         <span>SHINTO QUEST</span>
       </a>
       <div class="flex gap-3 md:gap-8 text-sm md:text-lg max-lg:landscape:text-xs uppercase tracking-wide items-center">
+        <button type="button" data-audio-toggle onclick="window.ShintoAudio && ShintoAudio.toggleMute()" class="bg-sky-500 hover:bg-sky-400 text-stone-900 px-2 py-1 max-lg:landscape:py-0.5 border border-white font-bold uppercase cursor-pointer">
+          🔊 Âm
+        </button>
         <button type="button" onclick="toggleBrowserFullscreen()" class="bg-amber-400 hover:bg-amber-300 text-stone-900 px-2.5 py-1 max-lg:landscape:py-0.5 border border-white font-bold uppercase cursor-pointer">
           ⛶ Full
         </button>
@@ -571,8 +574,9 @@
     </div>
   </main>
 
-  <script src="data.js?v=9"></script>
-  <script src="game.js?v=9"></script>
+<script src="sound.js?v=1"></script>
+<script src="data.js?v=10"></script>
+<script src="game.js?v=10"></script>
   <!-- Firebase App & Realtime Database Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
