@@ -439,8 +439,6 @@ function startPvpBattleScreen(room) {
 
   document.getElementById('pvp-lobby-modal')?.classList.add('hidden');
   document.getElementById('title-screen')?.classList.add('hidden');
-  document.getElementById('pvp-lobby-modal')?.classList.add('hidden');
-  document.getElementById('title-screen')?.classList.add('hidden');
 
   const isHost = pvpState.role === 'host';
   pvpState.opponentName = isHost ? room.guest.name : room.host.name;
