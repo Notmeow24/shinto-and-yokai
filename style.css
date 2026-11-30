@@ -1,48 +1,50 @@
 :root {
-  /* Bảng màu kết hợp Concept 1 & Concept 2 */
   --ink-pixel: #18181B;
 
-  /* Concept 1: Trần gian - Hoài cổ - Anh đào */
-  --c1-bg: #F4EFE6;
-  --c1-dot: #D6CFC2;
-  --c1-panel: #726867;
-  --c1-sakura: #E7B9AA;
-  --c1-terracotta: #BD706A;
-  --c1-jade-muted: #649E8F;
-  --c1-light: #D5D3BA;
+  /* Concept 1: Nhân Gian (Trần gian - Hoài cổ - Anh đào) */
+  --real-bg: #726867;
+  --real-dot: rgba(213, 211, 186, 0.28);
+  --real-surface: #D5D3BA;
+  --real-sakura: #E7B9AA;
+  --real-terracotta: #BD706A;
+  --real-jade: #649E8F;
 
-  /* Concept 2: Linh giới - Sương mù - Cổng Torii */
-  --c2-bg: #2dadb1;
-  --c2-mist: #cdede2;
-  --c2-torii-red: #e43b50;
-  --c2-yokai-plum: #76134b;
-  --c2-glow-aqua: #83d8c1;
+  /* Concept 2: Linh Giới (Sương mù - Cổng Torii - Yokai) */
+  --spirit-bg: #2dadb1;
+  --spirit-dot: rgba(205, 222, 226, 0.35);
+  --spirit-surface: #cdede2;
+  --spirit-torii: #e43b50;
+  --spirit-plum: #76134b;
+  --spirit-aqua: #83d8c1;
 
-  /* Biến mặc định đang áp dụng */
-  --page-bg: var(--c1-bg);
-  --page-dot: var(--c1-dot);
-  --page-fg: var(--ink-pixel);
-  --accent-primary: var(--c1-terracotta);
-  --accent-secondary: var(--c1-jade-muted);
-  --accent-highlight: var(--c1-sakura);
+  /* Mặc định bắt đầu ở Nhân Gian (Concept 1) */
+  --theme-bg: var(--real-bg);
+  --theme-dot: var(--real-dot);
+  --theme-surface: var(--real-surface);
+  --theme-accent: var(--real-terracotta);
+  --theme-secondary: var(--real-jade);
+  --theme-soft: var(--real-sakura);
+  --theme-ink: var(--ink-pixel);
 }
 
-/* Chế độ Linh Giới / Cổng Torii (bật bằng class .mode-spirit trên body hoặc container) */
-body.mode-spirit {
-  --page-bg: var(--c2-bg);
-  --page-dot: var(--c2-glow-aqua);
-  --page-fg: var(--ink-pixel);
-  --accent-primary: var(--c2-torii-red);
-  --accent-secondary: var(--c2-yokai-plum);
-  --accent-highlight: var(--c2-mist);
+/* Chế độ Linh Giới / Cổng Torii (bật bằng class .mode-spirit hoặc .realm-spirit trên body) */
+body.mode-spirit,
+body.realm-spirit {
+  --theme-bg: var(--spirit-bg);
+  --theme-dot: var(--spirit-dot);
+  --theme-surface: var(--spirit-surface);
+  --theme-accent: var(--spirit-torii);
+  --theme-secondary: var(--spirit-plum);
+  --theme-soft: var(--spirit-aqua);
+  --theme-ink: var(--ink-pixel);
 }
 
 body {
   font-family: 'VT323', monospace;
-  background-color: var(--page-bg);
-  color: var(--page-fg);
+  background-color: var(--theme-bg);
+  color: var(--theme-ink);
   font-size: 1.25rem;
-  background-image: radial-gradient(var(--page-dot) 1.5px, transparent 1.5px);
+  background-image: radial-gradient(var(--theme-dot) 1.5px, transparent 1.5px);
   background-size: 20px 20px;
   transition: background-color 0.25s steps(4), color 0.2s steps(2);
 }
@@ -56,47 +58,53 @@ body {
   border: 4px solid var(--ink-pixel);
   box-shadow: 6px 6px 0px var(--ink-pixel);
   border-radius: 0px;
+  background-color: var(--theme-surface);
+  color: var(--theme-ink);
 }
 
 .pixel-box-sm {
   border: 3px solid var(--ink-pixel);
   box-shadow: 4px 4px 0px var(--ink-pixel);
   border-radius: 0px;
+  background-color: var(--theme-surface);
+  color: var(--theme-ink);
 }
 
-/* Biến thể khung & nút theo 2 concept */
+/* Biến thể khung & huy hiệu theo 2 concept */
 .panel-shrine {
-  background-color: var(--c1-panel);
-  color: var(--c1-light);
+  background-color: var(--real-bg);
+  color: var(--real-surface);
 }
 
 .panel-spirit {
-  background-color: var(--c2-mist);
+  background-color: var(--spirit-surface);
   color: var(--ink-pixel);
 }
 
 .badge-torii {
-  background-color: var(--c2-torii-red);
+  background-color: var(--spirit-torii);
   color: #FFFFFF;
 }
 
 .badge-yokai {
-  background-color: var(--c2-yokai-plum);
-  color: var(--c2-mist);
+  background-color: var(--spirit-plum);
+  color: var(--spirit-surface);
 }
 
 /* Nút bấm phong cách Arcade */
 .pixel-btn {
   border: 3px solid var(--ink-pixel);
   box-shadow: 4px 4px 0px var(--ink-pixel);
-  background-color: var(--accent-highlight);
-  color: var(--ink-pixel);
+  background-color: var(--theme-soft);
+  color: var(--theme-ink);
   transition: all 0.1s steps(2);
   cursor: pointer;
   display: inline-block;
 }
 
 .pixel-btn:hover {
+  background-color: var(--theme-accent);
+  color: #FFFFFF;
   transform: translate(-2px, -2px);
   box-shadow: 6px 6px 0px var(--ink-pixel);
 }
