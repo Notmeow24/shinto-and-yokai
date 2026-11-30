@@ -41,9 +41,43 @@ const pvpState = {
   lastProcessedTurn: 0
 };
 
+function clearStoryDialogueForPvp() {
+  if (typeof dialogueQueue !== 'undefined' && Array.isArray(dialogueQueue)) {
+    dialogueQueue.length = 0;
+    dialogueQueue.onComplete = null;
+  }
+  document.getElementById('dialogue-box')?.classList.add('hidden');
+}
+
+function resolvePvpArtwork(entity) {
+  if (typeof getEntityArtworkSrc === 'function') return getEntityArtworkSrc(entity);
+  return entity?.image || entity?.battleSprite || '';
+}
+
+function resolvePvpSprite(entity) {
+  if (typeof getEntitySpriteSrc === 'function') return getEntitySpriteSrc(entity);
+  return entity?.battleSprite || entity?.image || '';
+}
+
+function applyPvpSprite(imgEl, entity) {
+  if (!imgEl) return;
+  if (typeof applySpriteImage === 'function') {
+    applySpriteImage(imgEl, entity);
+    return;
+  }
+  imgEl.src = resolvePvpSprite(entity);
+  if (entity?.battleSprite) {
+    imgEl.classList.add('img-pixel');
+    imgEl.classList.remove('img-illustration');
+  } else {
+    imgEl.classList.remove('img-pixel');
+    imgEl.classList.add('img-illustration');
+  }
+}
+
 function getPvpYokaiPool() {
   const pool = typeof shintoEntities !== 'undefined'
-    ? shintoEntities.filter(e => e.category === 'yokai' || e.id === 'kodama')
+    ? shintoEntities.filter(e => (e.category || '').toLowerCase() === 'yokai' || e.id === 'kodama')
     : [];
   if (pool.length > 0) return pool;
   return [
@@ -82,8 +116,8 @@ function buildStandardizedPvpParty(playerName, sealIds, yokaiId) {
   const yokai = {
     id: tpl.id,
     name: tpl.name,
-    image: getEntityArtworkSrc(tpl),
-    battleSprite: getEntitySpriteSrc(tpl),
+    image: resolvePvpArtwork(tpl),
+    battleSprite: resolvePvpSprite(tpl),
     isAme: false,
     level: 15,
     hp: yokaiMaxHp,
@@ -101,6 +135,7 @@ function buildStandardizedPvpParty(playerName, sealIds, yokaiId) {
 // SẢNH CHỜ & TẠO / VÀO PHÒNG
 // ==========================================
 function openPvpLobby() {
+  clearStoryDialogueForPvp();
   const modal = document.getElementById('pvp-lobby-modal');
   if (!modal) return;
 
@@ -120,6 +155,10 @@ function openPvpLobby() {
 function closePvpLobby() {
   cleanupPvpRoom();
   document.getElementById('pvp-lobby-modal')?.classList.add('hidden');
+  if (typeof gameState !== 'undefined' && gameState !== 'BATTLE') {
+    const titleVisible = !document.getElementById('title-screen')?.classList.contains('hidden');
+    gameState = titleVisible ? 'TITLE' : 'EXPLORE';
+  }
 }
 
 function cleanupPvpRoom() {
@@ -269,7 +308,7 @@ function renderPvpTeamBuilder() {
     resPreview.textContent = 'Hãy chọn đủ 2 Thần Ấn để mở Tuyệt Kỹ Cộng Hưởng!';
   }
 
-  // 2. Danh sách Yokai (dùng ảnh minh họa cho thẻ chọn đội hình)
+  // 2. Danh sách Yokai
   const pool = getPvpYokaiPool();
   if (!pool.some(e => e.id === pvpState.selectedYokaiId) && pool[0]) {
     pvpState.selectedYokaiId = pool[0].id;
@@ -278,7 +317,7 @@ function renderPvpTeamBuilder() {
   const yokaiGrid = document.getElementById('pvp-yokai-grid');
   yokaiGrid.innerHTML = pool.map(y => {
     const active = y.id === pvpState.selectedYokaiId;
-    const artSrc = getEntityArtworkSrc(y);
+    const artSrc = resolvePvpArtwork(y);
     return `
       <button type="button" onclick="selectPvpYokai('${y.id}')" class="p-1.5 border-2 text-left flex items-center gap-1.5 ${
         active ? 'bg-rose-600 text-white border-amber-300 font-bold' : 'bg-stone-950 text-stone-300 border-stone-700'
@@ -433,6 +472,7 @@ function hydratePvpParty(rawParty) {
 }
 
 function startPvpBattleScreen(room) {
+  clearStoryDialogueForPvp();
   document.getElementById('pvp-lobby-modal')?.classList.add('hidden');
   document.getElementById('title-screen')?.classList.add('hidden');
 
@@ -484,468 +524,4 @@ function startPvpBattleScreen(room) {
 
 function updatePvpBattleUI() {
   const e0 = currentBattle.enemyParty[0];
-  const e1 = currentBattle.enemyParty[1];
-
-  // Enemy Slot 0 (Ame đối thủ)
-  document.getElementById('enemy-name').textContent = e0.name;
-  document.getElementById('enemy-lv').textContent = `Lv.${e0.level}`;
-  document.getElementById('enemy-hp-text').textContent = `${Math.max(0, e0.hp)}/${e0.maxHp}`;
-  document.getElementById('enemy-hp-bar').style.width = `${Math.max(0, (e0.hp / e0.maxHp) * 100)}%`;
-  document.getElementById('enemy-passive-badge')?.classList.add('hidden');
-  document.getElementById('battle-env-badge')?.classList.add('hidden');
-
-  const eAmeCanvas = document.getElementById('enemy-ame-canvas-0');
-  const eSprite0 = document.getElementById('enemy-sprite');
-  eSprite0.classList.add('hidden');
-  eAmeCanvas.classList.remove('hidden');
-  const eCtx = eAmeCanvas.getContext('2d');
-  eCtx.clearRect(0, 0, 64, 64);
-  drawAmeSprite(eCtx, 0, 0, 4);
-
-  // Enemy Slot 1 (Yokai đối thủ - sprite pixel)
-  document.getElementById('enemy-name-1').textContent = e1.name;
-  document.getElementById('enemy-lv-1').textContent = `Lv.${e1.level}`;
-  document.getElementById('enemy-hp-text-1').textContent = `${Math.max(0, e1.hp)}/${e1.maxHp}`;
-  document.getElementById('enemy-hp-bar-1').style.width = `${Math.max(0, (e1.hp / e1.maxHp) * 100)}%`;
-  applySpriteImage(document.getElementById('enemy-sprite-1'), e1);
-
-  document.getElementById('enemy-slot-0').classList.toggle('ring-4', currentBattle.selectedTarget === 0 && e0.hp > 0);
-  document.getElementById('enemy-slot-0').classList.toggle('ring-rose-500', currentBattle.selectedTarget === 0 && e0.hp > 0);
-  document.getElementById('enemy-slot-1').classList.toggle('ring-4', currentBattle.selectedTarget === 1 && e1.hp > 0);
-  document.getElementById('enemy-slot-1').classList.toggle('ring-rose-500', currentBattle.selectedTarget === 1 && e1.hp > 0);
-
-  for (let s = 0; s < 2; s++) {
-    const ally = player.party[s];
-    const slotContainer = document.getElementById(`ally-slot-${s}`);
-    slotContainer.classList.remove('hidden');
-
-    const isCmd = !isTurnBusy && currentBattle.commandingSlot === s && ally.hp > 0;
-    slotContainer.classList.toggle('ring-4', isCmd);
-    slotContainer.classList.toggle('ring-amber-300', isCmd);
-
-    document.getElementById(`player-name-${s}`).textContent = ally.name;
-    document.getElementById(`player-lv-${s}`).textContent = `Lv.${ally.level}`;
-    document.getElementById(`player-hp-${s}`).textContent = `${Math.max(0, ally.hp)}/${ally.maxHp}`;
-    document.getElementById(`player-hp-bar-${s}`).style.width = `${Math.max(0, (ally.hp / ally.maxHp) * 100)}%`;
-    document.getElementById(`player-exp-${s}`).textContent = 'PVP';
-
-    const ameCanvas = document.getElementById(`battle-ame-canvas-${s}`);
-    const allyImg = document.getElementById(`battle-ally-img-${s}`);
-    if (ally.isAme) {
-      ameCanvas.classList.remove('hidden');
-      allyImg.classList.add('hidden');
-      const bCtx = ameCanvas.getContext('2d');
-      bCtx.clearRect(0, 0, 64, 64);
-      drawAmeSprite(bCtx, 0, 0, 4);
-    } else {
-      ameCanvas.classList.add('hidden');
-      allyImg.classList.remove('hidden');
-      applySpriteImage(allyImg, ally);
-    }
-  }
-}
-
-// ==========================================
-// CHỌN CHIÊU KÍN & ĐỒNG HỒ 25 GIÂY MỖI LƯỢT
-// ==========================================
-function beginPvpTurnInput(turnNum) {
-  currentBattle.turn = turnNum;
-  currentBattle.queuedActions = [];
-  isTurnBusy = false;
-
-  currentBattle.commandingSlot = player.party[0].hp > 0 ? 0 : 1;
-  if (currentBattle.enemyParty[currentBattle.selectedTarget]?.hp <= 0) {
-    currentBattle.selectedTarget = currentBattle.enemyParty[0].hp > 0 ? 0 : 1;
-  }
-
-  document.getElementById('pvp-turn-label').textContent = `⚔️ PVP 2V2 • LƯỢT ${turnNum}`;
-  updatePvpBattleUI();
-  showMainBattleMenu();
-
-  const activeMember = player.party[currentBattle.commandingSlot];
-  document.getElementById('battle-log').textContent = `▸ Lượt ${turnNum}: Chọn chiêu cho ${activeMember.name}!`;
-
-  startPvpCountdown();
-}
-
-function startPvpCountdown() {
-  if (pvpState.turnTimer) clearInterval(pvpState.turnTimer);
-  pvpState.secondsLeft = 25;
-  const timerEl = document.getElementById('pvp-timer-label');
-  timerEl.textContent = `⏳ ${pvpState.secondsLeft}s`;
-
-  pvpState.turnTimer = setInterval(() => {
-    pvpState.secondsLeft--;
-    timerEl.textContent = `⏳ ${Math.max(0, pvpState.secondsLeft)}s`;
-
-    if (pvpState.secondsLeft <= 0) {
-      clearInterval(pvpState.turnTimer);
-      pvpState.turnTimer = null;
-      if (!isTurnBusy) autoFillRemainingPvpActions();
-    }
-  }, 1000);
-}
-
-function autoFillRemainingPvpActions() {
-  for (let s = currentBattle.commandingSlot; s < 2; s++) {
-    const member = player.party[s];
-    if (!member || member.hp <= 0) continue;
-    if (currentBattle.queuedActions.some(a => a.actorSlot === s)) continue;
-
-    const moves = member.isAme ? member.getMoves() : member.moves;
-    const targetIdx = currentBattle.enemyParty[0].hp > 0 ? 0 : 1;
-    currentBattle.queuedActions.push({
-      actorSlot: s,
-      move: moves[0],
-      targetSlot: targetIdx
-    });
-  }
-  submitPvpTurnActions();
-}
-
-function pvpSelectTarget(enemySlotIdx) {
-  if (!currentBattle || currentBattle.type !== 'PVP') return;
-  if (currentBattle.enemyParty[enemySlotIdx]?.hp <= 0) return;
-  currentBattle.selectedTarget = enemySlotIdx;
-  updatePvpBattleUI();
-}
-
-function pvpShowMovesMenu() {
-  if (isTurnBusy) return;
-  const ally = player.party[currentBattle.commandingSlot];
-  const moves = ally.isAme ? ally.getMoves() : ally.moves;
-  const container = document.getElementById('battle-moves-menu');
-  container.innerHTML = '';
-
-  moves.forEach(move => {
-    const isRes = move.name.startsWith('✨');
-    const btn = document.createElement('button');
-    btn.className = `${isRes ? 'bg-amber-500 hover:bg-amber-400 text-stone-900' : 'bg-sky-600 hover:bg-sky-500 text-white'} min-h-[44px] py-1.5 px-2 border-2 border-white text-left leading-tight`;
-    btn.innerHTML = `<div class="truncate">${move.name}</div><div class="text-[10px] ${isRes ? 'text-stone-900' : 'text-amber-200'}">[${move.type} • PWR ${move.power}]</div>`;
-    btn.onclick = () => onPvpMovePicked(move);
-    container.appendChild(btn);
-  });
-
-  const backBtn = document.createElement('button');
-  backBtn.className = 'min-h-[44px] bg-stone-600 hover:bg-stone-500 text-white py-1.5 px-2 border-2 border-white uppercase';
-  backBtn.textContent = '↩ Quay Lại';
-  backBtn.onclick = showMainBattleMenu;
-  container.appendChild(backBtn);
-
-  document.getElementById('battle-main-menu').classList.add('hidden');
-  container.classList.remove('hidden');
-}
-
-function onPvpMovePicked(move) {
-  const e0Alive = currentBattle.enemyParty[0].hp > 0;
-  const e1Alive = currentBattle.enemyParty[1].hp > 0;
-  const isSelfOrAoe = move.aoe || ['heal', 'heal_pct', 'cleanse_party', 'evade_turn', 'buff_self'].includes(move.effect);
-
-  if (!isSelfOrAoe && e0Alive && e1Alive) {
-    const container = document.getElementById('battle-moves-menu');
-    container.innerHTML = `
-      <button onclick="confirmPvpMoveTarget(0)" class="col-span-2 min-h-[44px] bg-rose-600 hover:bg-rose-500 text-white py-2 px-3 border-2 border-amber-300 font-bold text-left">
-        🎯 Nhắm vào: ${currentBattle.enemyParty[0].name} (${currentBattle.enemyParty[0].hp} HP)
-      </button>
-      <button onclick="confirmPvpMoveTarget(1)" class="col-span-2 min-h-[44px] bg-purple-700 hover:bg-purple-600 text-white py-2 px-3 border-2 border-amber-300 font-bold text-left">
-        🎯 Nhắm vào: ${currentBattle.enemyParty[1].name} (${currentBattle.enemyParty[1].hp} HP)
-      </button>
-      <button onclick="pvpShowMovesMenu()" class="col-span-2 min-h-[40px] bg-stone-600 text-white py-1 px-2 border-2 border-white uppercase">
-        ↩ Đổi chiêu khác
-      </button>
-    `;
-    pvpState.pendingMove = move;
-    return;
-  }
-
-  pvpState.pendingMove = move;
-  confirmPvpMoveTarget(e0Alive ? 0 : 1);
-}
-
-function confirmPvpMoveTarget(targetSlot) {
-  const move = pvpState.pendingMove;
-  if (!move) return;
-
-  currentBattle.queuedActions.push({
-    actorSlot: currentBattle.commandingSlot,
-    move,
-    targetSlot
-  });
-
-  if (currentBattle.commandingSlot === 0 && player.party[1]?.hp > 0) {
-    currentBattle.commandingSlot = 1;
-    updatePvpBattleUI();
-    showMainBattleMenu();
-    document.getElementById('battle-log').textContent = `▸ Tiếp theo, chọn chiêu cho ${player.party[1].name}:`;
-    return;
-  }
-
-  submitPvpTurnActions();
-}
-
-async function submitPvpTurnActions() {
-  isTurnBusy = true;
-  if (pvpState.turnTimer) {
-    clearInterval(pvpState.turnTimer);
-    pvpState.turnTimer = null;
-  }
-  showMainBattleMenu();
-  updatePvpBattleUI();
-  document.getElementById('battle-log').textContent = `⏳ Đã khóa chiêu! Đang chờ ${pvpState.opponentName} chọn hành động...`;
-
-  await pvpState.roomRef.child(`actions/${currentBattle.turn}/${pvpState.role}`).set(currentBattle.queuedActions);
-}
-
-// ==========================================
-// CHỦ PHÒNG TÍNH TOÁN LƯỢT ĐẤU & PHÁT LẠI ĐỒNG BỘ
-// ==========================================
-function computeAndPublishPvpTurn(room, turnNum, hostActions, guestActions) {
-  const hParty = hydratePvpParty(room.battleState.hostParty);
-  const gParty = hydratePvpParty(room.battleState.guestParty);
-  const hMods = room.battleState.hostMods || [createCombatModifiers(), createCombatModifiers()];
-  const gMods = room.battleState.guestMods || [createCombatModifiers(), createCombatModifiers()];
-
-  const queue = [
-    ...hostActions.map(a => ({ ...a, side: 'host' })),
-    ...guestActions.map(a => ({ ...a, side: 'guest' }))
-  ];
-
-  queue.forEach(act => {
-    const actor = act.side === 'host' ? hParty[act.actorSlot] : gParty[act.actorSlot];
-    const mods = act.side === 'host' ? hMods[act.actorSlot] : gMods[act.actorSlot];
-    act.speed = (actor ? actor.spd + mods.spdMod : 0) + (act.move?.priority ? 100 : 0);
-  });
-  queue.sort((a, b) => b.speed - a.speed);
-
-  const steps = [];
-
-  queue.forEach(act => {
-    const isH = act.side === 'host';
-    const myParty = isH ? hParty : gParty;
-    const oppParty = isH ? gParty : hParty;
-    const myMods = isH ? hMods : gMods;
-    const oppMods = isH ? gMods : hMods;
-
-    const ally = myParty[act.actorSlot];
-    const mods = myMods[act.actorSlot];
-    if (!ally || ally.hp <= 0) return;
-
-    if (mods.stunned) {
-      mods.stunned = false;
-      steps.push({ log: `💫 ${ally.name} bị choáng nên không thể hành động!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
-      return;
-    }
-
-    const move = act.move;
-    const eff = move.effect || 'damage';
-
-    if (eff === 'cleanse_party') {
-      const healVal = Math.floor(ally.maxHp * (move.pct || 0.35));
-      ally.hp = Math.min(ally.maxHp, ally.hp + healVal);
-      myMods.forEach(m => { m.atkMod = Math.max(0, m.atkMod); m.defMod = Math.max(0, m.defMod); m.spdMod = Math.max(0, m.spdMod); m.evaMod = Math.max(0, m.evaMod); m.stunned = false; m.burn = 0; });
-      steps.push({ log: `🍬 ${ally.name} dùng [${move.name}], hồi ${healVal} HP & thanh tẩy đội!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
-      return;
-    }
-
-    if (eff === 'evade_turn') {
-      mods.evadeTurn = true;
-      steps.push({ log: `👻 ${ally.name} dùng [${move.name}] ẩn mình né đòn!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
-      return;
-    }
-
-    if (eff === 'heal' || eff === 'heal_pct') {
-      const healVal = eff === 'heal_pct' ? Math.floor(ally.maxHp * move.pct) : move.value;
-      ally.hp = Math.min(ally.maxHp, ally.hp + healVal);
-      steps.push({ log: `✨ ${ally.name} dùng [${move.name}], hồi ${healVal} HP!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
-      return;
-    }
-
-    if (eff === 'buff_self' || eff === 'buff_debuff') {
-      if (move.atkBoost) mods.atkMod += move.atkBoost;
-      if (move.defBoost) mods.defMod += move.defBoost;
-      if (move.spdBoost) mods.spdMod += move.spdBoost;
-      if (move.evaBoost) mods.evaMod += move.evaBoost;
-      steps.push({ log: `🔥 ${ally.name} kích hoạt [${move.name}] cường hóa chỉ số!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
-      return;
-    }
-
-    let targetIdx = act.targetSlot ?? 0;
-    if (!oppParty[targetIdx] || oppParty[targetIdx].hp <= 0) {
-      targetIdx = oppParty.findIndex(m => m && m.hp > 0);
-    }
-    if (targetIdx === -1) return;
-
-    const targets = move.aoe
-      ? [0, 1].filter(i => oppParty[i] && oppParty[i].hp > 0)
-      : [targetIdx];
-
-    if (move.power === 0) {
-      const tMod = oppMods[targetIdx];
-      if (move.value && eff === 'debuff_def') tMod.defMod -= move.value;
-      if (move.value && eff === 'debuff_atk') tMod.atkMod -= move.value;
-      if (move.spdDrop) tMod.spdMod -= move.spdDrop;
-      if (move.defDrop) tMod.defMod -= move.defDrop;
-      if (move.stunChance && Math.random() < move.stunChance) tMod.stunned = true;
-      steps.push({ log: `🌀 ${ally.name} dùng [${move.name}] làm suy yếu ${oppParty[targetIdx].name}!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
-      return;
-    }
-
-    const hitNotes = [];
-    targets.forEach(tIdx => {
-      const target = oppParty[tIdx];
-      const tMod = oppMods[tIdx];
-      if (!target || target.hp <= 0) return;
-
-      if (tMod.evadeTurn) {
-        tMod.evadeTurn = false;
-        hitNotes.push(`${target.name} ẩn mình né đòn!`);
-        return;
-      }
-      if (!move.alwaysHit && tMod.evaMod > 0 && Math.random() * 100 < tMod.evaMod) {
-        hitNotes.push(`${target.name} né tránh!`);
-        return;
-      }
-
-      const rawAtk = (ally.isAme ? ally.getAtk() : ally.atk) + mods.atkMod;
-      const rawDef = (ally.isAme ? ally.getDef() : ally.def) + mods.defMod;
-      const defBonus = move.scaleDef ? Math.floor(rawDef * move.scaleDef) : 0;
-      const targetDef = Math.max(0, ((target.isAme ? target.getDef() : target.def) + tMod.defMod) * (1 - (move.pierceDef || 0)));
-
-      let dmg = Math.max(14, Math.floor((move.power + rawAtk + defBonus) - targetDef * 0.55 + (Math.random() * 8 - 4)));
-      if (move.aoe && targets.length > 1) dmg = Math.floor(dmg * 0.75);
-      if (move.critBonus && Math.random() < move.critBonus) dmg = Math.floor(dmg * 1.5);
-
-      target.hp = Math.max(0, target.hp - dmg);
-      hitNotes.push(`${target.name} -${dmg} HP`);
-
-      if (move.burn) tMod.burn = move.burn;
-      if (move.stunChance && Math.random() < move.stunChance) tMod.stunned = true;
-      if (eff === 'debuff_spd') tMod.spdMod -= move.value;
-      if (eff === 'debuff_atk') tMod.atkMod -= move.value;
-      if (eff === 'debuff_def') tMod.defMod -= move.value;
-      if (eff === 'debuff_ice') { tMod.spdMod -= move.spdDrop; tMod.evaMod -= move.evaDrop; }
-
-      if (eff === 'drain_pct' || eff === 'drain_and_debuff_atk') {
-        const h = Math.floor(dmg * move.pct);
-        ally.hp = Math.min(ally.maxHp, ally.hp + h);
-        if (eff === 'drain_and_debuff_atk') tMod.atkMod -= move.value;
-      }
-    });
-
-    if (eff === 'heal_self_flat') ally.hp = Math.min(ally.maxHp, ally.hp + move.value);
-    if (eff === 'heal_self_pct_eva') { ally.hp = Math.min(ally.maxHp, ally.hp + Math.floor(ally.maxHp * move.pct)); mods.evaMod += move.evaBoost; }
-    if (eff === 'heal_party_pct') myParty.forEach(m => { if (m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + Math.floor(m.maxHp * move.pct)); });
-    if (eff === 'damage_buff') {
-      if (move.atkBoost) mods.atkMod += move.atkBoost;
-      if (move.defBoost) mods.defMod += move.defBoost;
-      if (move.spdBoost) mods.spdMod += move.spdBoost;
-      if (move.evaBoost) mods.evaMod += move.evaBoost;
-    }
-
-    steps.push({
-      log: `⚔️ ${ally.name} dùng [${move.name}] (${hitNotes.join(', ')})!`,
-      hostParty: stripPartyMethods(hParty),
-      guestParty: stripPartyMethods(gParty)
-    });
-  });
-
-  [0, 1].forEach(i => {
-    if (hParty[i].hp > 0 && hMods[i].burn > 0) {
-      hParty[i].hp = Math.max(0, hParty[i].hp - hMods[i].burn);
-      steps.push({ log: `🔥 ${hParty[i].name} chịu ${hMods[i].burn} sát thương thiêu đốt!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
-    }
-    if (gParty[i].hp > 0 && gMods[i].burn > 0) {
-      gParty[i].hp = Math.max(0, gParty[i].hp - gMods[i].burn);
-      steps.push({ log: `🔥 ${gParty[i].name} chịu ${gMods[i].burn} sát thương thiêu đốt!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
-    }
-  });
-
-  const hostAlive = hParty.some(m => m.hp > 0);
-  const guestAlive = gParty.some(m => m.hp > 0);
-  let winner = null;
-  if (!hostAlive && !guestAlive) winner = 'draw';
-  else if (!guestAlive) winner = 'host';
-  else if (!hostAlive) winner = 'guest';
-
-  const finalHost = stripPartyMethods(hParty);
-  const finalGuest = stripPartyMethods(gParty);
-
-  pvpState.roomRef.update({
-    turn: turnNum + 1,
-    battleState: {
-      hostParty: finalHost,
-      guestParty: finalGuest,
-      hostMods: hMods,
-      guestMods: gMods
-    },
-    turnResult: {
-      turn: turnNum,
-      steps,
-      hostParty: finalHost,
-      guestParty: finalGuest,
-      winner
-    }
-  });
-}
-
-function playPvpTurnResult(result) {
-  isTurnBusy = true;
-  if (pvpState.turnTimer) {
-    clearInterval(pvpState.turnTimer);
-    pvpState.turnTimer = null;
-  }
-
-  const isHost = pvpState.role === 'host';
-  const steps = result.steps || [];
-  let idx = 0;
-
-  function nextStep() {
-    if (idx >= steps.length) {
-      player.party = hydratePvpParty(isHost ? result.hostParty : result.guestParty);
-      currentBattle.enemyParty = hydratePvpParty(isHost ? result.guestParty : result.hostParty);
-      updatePvpBattleUI();
-
-      if (result.winner) {
-        if (result.winner === 'draw') finishPvpMatch('🤝 Trận đấu kết thúc với tỷ số HÒA!');
-        else if (result.winner === pvpState.role) finishPvpMatch('🏆 CHIẾN THẮNG! Bạn đã đánh bại đối thủ trong Đấu Trường 2v2!');
-        else finishPvpMatch('💫 THẤT BẠI! Toàn bộ đội hình của bạn đã gục ngã!');
-      } else {
-        beginPvpTurnInput(result.turn + 1);
-      }
-      return;
-    }
-
-    const step = steps[idx++];
-    player.party = hydratePvpParty(isHost ? step.hostParty : step.guestParty);
-    currentBattle.enemyParty = hydratePvpParty(isHost ? step.guestParty : step.hostParty);
-    document.getElementById('battle-log').textContent = step.log;
-    updatePvpBattleUI();
-    setTimeout(nextStep, 1200);
-  }
-
-  nextStep();
-}
-
-async function pvpSurrender() {
-  if (!pvpState.roomRef) return;
-  if (!confirm('Bạn có chắc muốn đầu hàng trận PvP này không?')) return;
-  await pvpState.roomRef.update({ surrenderedBy: pvpState.role });
-}
-
-function finishPvpMatch(bannerText) {
-  isTurnBusy = true;
-  document.getElementById('battle-log').textContent = bannerText;
-  setTimeout(() => {
-    cleanupPvpRoom();
-    currentBattle = null;
-    endBattle();
-    const rawSave = localStorage.getItem(SAVE_STORAGE_KEY);
-    if (!rawSave) {
-      player.party = [];
-      document.getElementById('title-screen').classList.remove('hidden');
-      gameState = 'TITLE';
-    } else {
-      loadGame();
-    }
-  }, 2400);
-}
+  const e1
