@@ -433,6 +433,12 @@ function hydratePvpParty(rawParty) {
 }
 
 function startPvpBattleScreen(room) {
+  dialogueQueue = [];
+  if (dialogueQueue) dialogueQueue.onComplete = null;
+  document.getElementById('dialogue-box')?.classList.add('hidden');
+
+  document.getElementById('pvp-lobby-modal')?.classList.add('hidden');
+  document.getElementById('title-screen')?.classList.add('hidden');
   document.getElementById('pvp-lobby-modal')?.classList.add('hidden');
   document.getElementById('title-screen')?.classList.add('hidden');
 
