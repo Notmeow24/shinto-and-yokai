@@ -41,6 +41,14 @@ const pvpState = {
   lastProcessedTurn: 0
 };
 
+function clearStoryDialogueForPvp() {
+  if (typeof dialogueQueue !== 'undefined' && Array.isArray(dialogueQueue)) {
+    dialogueQueue.length = 0;
+    dialogueQueue.onComplete = null;
+  }
+  document.getElementById('dialogue-box')?.classList.add('hidden');
+}
+
 function getPvpYokaiPool() {
   const pool = typeof shintoEntities !== 'undefined'
     ? shintoEntities.filter(e => e.category === 'yokai' || e.id === 'kodama')
@@ -101,6 +109,7 @@ function buildStandardizedPvpParty(playerName, sealIds, yokaiId) {
 // SẢNH CHỜ & TẠO / VÀO PHÒNG
 // ==========================================
 function openPvpLobby() {
+  clearStoryDialogueForPvp();
   const modal = document.getElementById('pvp-lobby-modal');
   if (!modal) return;
 
@@ -120,6 +129,10 @@ function openPvpLobby() {
 function closePvpLobby() {
   cleanupPvpRoom();
   document.getElementById('pvp-lobby-modal')?.classList.add('hidden');
+  if (typeof gameState !== 'undefined' && gameState !== 'BATTLE') {
+    const titleVisible = !document.getElementById('title-screen')?.classList.contains('hidden');
+    gameState = titleVisible ? 'TITLE' : 'EXPLORE';
+  }
 }
 
 function cleanupPvpRoom() {
@@ -433,10 +446,7 @@ function hydratePvpParty(rawParty) {
 }
 
 function startPvpBattleScreen(room) {
-  dialogueQueue = [];
-  if (dialogueQueue) dialogueQueue.onComplete = null;
-  document.getElementById('dialogue-box')?.classList.add('hidden');
-
+  clearStoryDialogueForPvp();
   document.getElementById('pvp-lobby-modal')?.classList.add('hidden');
   document.getElementById('title-screen')?.classList.add('hidden');
 
@@ -938,11 +948,13 @@ async function pvpSurrender() {
 
 function finishPvpMatch(bannerText) {
   isTurnBusy = true;
+  clearStoryDialogueForPvp();
   document.getElementById('battle-log').textContent = bannerText;
   setTimeout(() => {
     cleanupPvpRoom();
     currentBattle = null;
     endBattle();
+    clearStoryDialogueForPvp();
     const rawSave = localStorage.getItem(SAVE_STORAGE_KEY);
     if (!rawSave) {
       player.party = [];
@@ -950,6 +962,8 @@ function finishPvpMatch(bannerText) {
       gameState = 'TITLE';
     } else {
       loadGame();
+      clearStoryDialogueForPvp();
+      gameState = 'EXPLORE';
     }
   }, 2400);
 }
