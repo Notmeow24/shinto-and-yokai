@@ -1686,9 +1686,13 @@ function queueDialogues(list, onComplete = null) {
 
 function showNextDialogue() {
   resetIdleTimer();
+  const isInBattle = gameState === 'BATTLE' || Boolean(currentBattle);
+
   if (dialogueQueue.length === 0) {
     document.getElementById('dialogue-box').classList.add('hidden');
-    gameState = 'EXPLORE';
+    if (!isInBattle) {
+      gameState = 'EXPLORE';
+    }
     if (dialogueQueue.onComplete) {
       const cb = dialogueQueue.onComplete;
       dialogueQueue.onComplete = null;
@@ -1696,7 +1700,10 @@ function showNextDialogue() {
     }
     return;
   }
-  gameState = 'DIALOGUE';
+
+  if (!isInBattle) {
+    gameState = 'DIALOGUE';
+  }
   const current = dialogueQueue.shift();
   document.getElementById('dialogue-speaker').textContent = current.speaker;
   document.getElementById('dialogue-text').textContent = current.text;
