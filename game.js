@@ -1842,7 +1842,8 @@ function interactWithStoryNpc(npc) {
 }
 
 function handleInteract() {
-  resetIdleTimer();
+resetIdleTimer();
+  if (gameState === 'BATTLE' || currentBattle) return;
   if (gameState === 'TITLE') { startGame(); return; }
   if (gameState === 'DIALOGUE') { showNextDialogue(); return; }
   if (gameState !== 'EXPLORE') return;
