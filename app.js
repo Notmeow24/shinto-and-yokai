@@ -69,7 +69,10 @@ if (dexListEl) {
 
     const numStr = String(index + 1).padStart(3, '0');
     document.getElementById('dex-number').textContent = `#${numStr}`;
-    document.getElementById('dex-img').src = item.image;
+    const dexImg = document.getElementById('dex-img');
+    dexImg.classList.remove('img-pixel');
+    dexImg.classList.add('img-illustration');
+    dexImg.src = item.image;
     document.getElementById('dex-category').textContent = item.categoryLabel;
     document.getElementById('dex-kanji').textContent = item.kanji;
     document.getElementById('dex-name').textContent = item.name;
