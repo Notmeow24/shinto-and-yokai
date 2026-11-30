@@ -52,6 +52,7 @@ function getPvpYokaiPool() {
       name: 'Kitsune (Cáo Chín Đuôi)',
       element: 'Hỏa / Tâm Linh',
       image: 'https://images.unsplash.com/photo-1516934024742-b461fba47600?auto=format&fit=crop&w=600&q=80',
+      battleSprite: 'assets/pixel/kitsune.png',
       stats: { hp: 155, atk: 27, def: 18, spd: 28 },
       moves: [
         { name: 'Hồ Hỏa Cầu', type: 'Hỏa', power: 46, burn: 18, effect: 'damage', desc: 'Bắn cầu lửa thiêu đốt đối thủ mỗi lượt.' },
@@ -81,7 +82,8 @@ function buildStandardizedPvpParty(playerName, sealIds, yokaiId) {
   const yokai = {
     id: tpl.id,
     name: tpl.name,
-    image: tpl.image,
+    image: getEntityArtworkSrc(tpl),
+    battleSprite: getEntitySpriteSrc(tpl),
     isAme: false,
     level: 15,
     hp: yokaiMaxHp,
@@ -267,7 +269,7 @@ function renderPvpTeamBuilder() {
     resPreview.textContent = 'Hãy chọn đủ 2 Thần Ấn để mở Tuyệt Kỹ Cộng Hưởng!';
   }
 
-  // 2. Danh sách Yokai
+  // 2. Danh sách Yokai (dùng ảnh minh họa cho thẻ chọn đội hình)
   const pool = getPvpYokaiPool();
   if (!pool.some(e => e.id === pvpState.selectedYokaiId) && pool[0]) {
     pvpState.selectedYokaiId = pool[0].id;
@@ -276,11 +278,12 @@ function renderPvpTeamBuilder() {
   const yokaiGrid = document.getElementById('pvp-yokai-grid');
   yokaiGrid.innerHTML = pool.map(y => {
     const active = y.id === pvpState.selectedYokaiId;
+    const artSrc = getEntityArtworkSrc(y);
     return `
       <button type="button" onclick="selectPvpYokai('${y.id}')" class="p-1.5 border-2 text-left flex items-center gap-1.5 ${
         active ? 'bg-rose-600 text-white border-amber-300 font-bold' : 'bg-stone-950 text-stone-300 border-stone-700'
       }">
-        <img src="${y.image}" alt="" class="w-8 h-8 object-cover border border-white shrink-0">
+        <img src="${artSrc}" alt="" class="img-illustration w-8 h-8 object-cover border border-white shrink-0">
         <span class="truncate text-xs">${y.name}</span>
       </button>
     `;
@@ -363,7 +366,6 @@ function listenToPvpRoom() {
       }
     }
 
-    // Chủ phòng tự động khai cuộc khi cả 2 đã Ready
     if (pvpState.role === 'host' && room.status === 'TEAM_SELECT' && host?.ready && guest?.ready) {
       const hostParty = buildStandardizedPvpParty(host.name, host.sealIds, host.yokaiId);
       const guestParty = buildStandardizedPvpParty(guest.name, guest.sealIds, guest.yokaiId);
@@ -378,21 +380,17 @@ function listenToPvpRoom() {
       });
     }
 
-    // Vào màn hình chiến đấu khi status chuyển sang IN_BATTLE
     if (room.status === 'IN_BATTLE' && (!currentBattle || currentBattle.type !== 'PVP')) {
       startPvpBattleScreen(room);
     }
 
-    // Xử lý khi đang trong trận PvP
     if (room.status === 'IN_BATTLE' && currentBattle?.type === 'PVP') {
-      // Kiểm tra đầu hàng
       if (room.surrenderedBy) {
         const iWon = room.surrenderedBy !== pvpState.role;
         finishPvpMatch(iWon ? '🎉 Đối thủ đã đầu hàng! Bạn giành chiến thắng!' : '🏳️ Bạn đã đầu hàng!');
         return;
       }
 
-      // Chủ phòng tính toán khi cả 2 đã nộp hành động cho lượt hiện tại
       const curTurn = room.turn || 1;
       const hostAct = room.actions?.[curTurn]?.host;
       const guestAct = room.actions?.[curTurn]?.guest;
@@ -401,7 +399,6 @@ function listenToPvpRoom() {
         computeAndPublishPvpTurn(room, curTurn, hostAct, guestAct);
       }
 
-      // Cả 2 máy phát lại kết quả lượt khi có turnResult mới
       if (room.turnResult && room.turnResult.turn > pvpState.lastProcessedTurn) {
         pvpState.lastProcessedTurn = room.turnResult.turn;
         playPvpTurnResult(room.turnResult);
@@ -415,6 +412,7 @@ function stripPartyMethods(party) {
     id: m.id,
     name: m.name,
     image: m.image || '',
+    battleSprite: m.battleSprite || m.image || '',
     isAme: Boolean(m.isAme),
     level: m.level,
     hp: m.hp,
@@ -460,10 +458,9 @@ function startPvpBattleScreen(room) {
     selectedTarget: 0,
     enemyParty: hydratePvpParty(oppRaw),
     enemySlotMods: [createCombatModifiers(), createCombatModifiers()],
-    enemy: hydratePvpParty(oppRaw)[0] // giữ tương thích
+    enemy: hydratePvpParty(oppRaw)[0]
   };
 
-  // Khóa Túi Đồ & Đổi Linh Thể, đổi Rút Lui thành Đầu Hàng
   document.getElementById('pvp-battle-topbar').classList.remove('hidden');
   document.getElementById('pvp-opponent-name').textContent = `VS ${pvpState.opponentName}`;
   document.getElementById('enemy-slots-wrapper').className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
@@ -505,20 +502,18 @@ function updatePvpBattleUI() {
   eCtx.clearRect(0, 0, 64, 64);
   drawAmeSprite(eCtx, 0, 0, 4);
 
-  // Enemy Slot 1 (Yokai đối thủ)
+  // Enemy Slot 1 (Yokai đối thủ - sprite pixel)
   document.getElementById('enemy-name-1').textContent = e1.name;
   document.getElementById('enemy-lv-1').textContent = `Lv.${e1.level}`;
   document.getElementById('enemy-hp-text-1').textContent = `${Math.max(0, e1.hp)}/${e1.maxHp}`;
   document.getElementById('enemy-hp-bar-1').style.width = `${Math.max(0, (e1.hp / e1.maxHp) * 100)}%`;
-  document.getElementById('enemy-sprite-1').src = e1.image;
+  applySpriteImage(document.getElementById('enemy-sprite-1'), e1);
 
-  // Highlight mục tiêu đang nhắm
   document.getElementById('enemy-slot-0').classList.toggle('ring-4', currentBattle.selectedTarget === 0 && e0.hp > 0);
   document.getElementById('enemy-slot-0').classList.toggle('ring-rose-500', currentBattle.selectedTarget === 0 && e0.hp > 0);
   document.getElementById('enemy-slot-1').classList.toggle('ring-4', currentBattle.selectedTarget === 1 && e1.hp > 0);
   document.getElementById('enemy-slot-1').classList.toggle('ring-rose-500', currentBattle.selectedTarget === 1 && e1.hp > 0);
 
-  // Cập nhật 2 ô phe ta
   for (let s = 0; s < 2; s++) {
     const ally = player.party[s];
     const slotContainer = document.getElementById(`ally-slot-${s}`);
@@ -545,7 +540,7 @@ function updatePvpBattleUI() {
     } else {
       ameCanvas.classList.add('hidden');
       allyImg.classList.remove('hidden');
-      allyImg.src = ally.image;
+      applySpriteImage(allyImg, ally);
     }
   }
 }
@@ -558,7 +553,6 @@ function beginPvpTurnInput(turnNum) {
   currentBattle.queuedActions = [];
   isTurnBusy = false;
 
-  // Chọn ô đầu tiên còn sống
   currentBattle.commandingSlot = player.party[0].hp > 0 ? 0 : 1;
   if (currentBattle.enemyParty[currentBattle.selectedTarget]?.hp <= 0) {
     currentBattle.selectedTarget = currentBattle.enemyParty[0].hp > 0 ? 0 : 1;
@@ -647,7 +641,6 @@ function onPvpMovePicked(move) {
   const e1Alive = currentBattle.enemyParty[1].hp > 0;
   const isSelfOrAoe = move.aoe || ['heal', 'heal_pct', 'cleanse_party', 'evade_turn', 'buff_self'].includes(move.effect);
 
-  // Nếu cả 2 đối thủ còn sống và là chiêu đơn mục tiêu -> hỏi chọn mục tiêu ngay trong menu
   if (!isSelfOrAoe && e0Alive && e1Alive) {
     const container = document.getElementById('battle-moves-menu');
     container.innerHTML = `
@@ -679,7 +672,6 @@ function confirmPvpMoveTarget(targetSlot) {
     targetSlot
   });
 
-  // Nếu ô 1 còn sống và chưa chọn chiêu thì chuyển sang ô 1
   if (currentBattle.commandingSlot === 0 && player.party[1]?.hp > 0) {
     currentBattle.commandingSlot = 1;
     updatePvpBattleUI();
@@ -777,7 +769,6 @@ function computeAndPublishPvpTurn(room, turnNum, hostActions, guestActions) {
       return;
     }
 
-    // Xác định mục tiêu bên địch
     let targetIdx = act.targetSlot ?? 0;
     if (!oppParty[targetIdx] || oppParty[targetIdx].hp <= 0) {
       targetIdx = oppParty.findIndex(m => m && m.hp > 0);
@@ -858,7 +849,6 @@ function computeAndPublishPvpTurn(room, turnNum, hostActions, guestActions) {
     });
   });
 
-  // Sát thương thiêu đốt cuối lượt
   [0, 1].forEach(i => {
     if (hParty[i].hp > 0 && hMods[i].burn > 0) {
       hParty[i].hp = Math.max(0, hParty[i].hp - hMods[i].burn);
@@ -949,7 +939,6 @@ function finishPvpMatch(bannerText) {
     cleanupPvpRoom();
     currentBattle = null;
     endBattle();
-    // Khôi phục lại đội hình cốt truyện nếu đang có save hoặc về màn hình chính
     const rawSave = localStorage.getItem(SAVE_STORAGE_KEY);
     if (!rawSave) {
       player.party = [];
