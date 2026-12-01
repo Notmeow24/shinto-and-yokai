@@ -9,7 +9,7 @@
   <title>SHINTO QUEST // Linh Giới Phiêu Lưu Ký</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body style="touch-action: manipulation; overscroll-behavior: none;" class="antialiased select-none selection:bg-red-600 selection:text-white h-[100dvh] w-screen overflow-hidden flex flex-col bg-[#121215]">
 
@@ -39,7 +39,7 @@
   <main class="flex-1 min-h-0 w-full p-0 overflow-hidden bg-stone-950">
     <div id="game-frame" class="relative w-full h-full bg-stone-900 overflow-hidden">
 
-      <!-- Thanh trạng thái HUD & Nhiệm vụ (Nổi gọn trên bản đồ) -->
+      <!-- Thanh trạng thái HUD & Nhiệm vụ -->
       <div id="game-hud" class="absolute top-2 left-2 right-2 md:top-3 md:left-3 md:right-3 max-lg:landscape:top-1.5 max-lg:landscape:left-2 max-lg:landscape:right-2 z-10 bg-[#18181B]/90 text-white py-1.5 px-2.5 md:px-4 max-lg:landscape:py-1 border-2 border-stone-600 flex flex-wrap justify-between items-center gap-1.5 md:gap-2 text-xs md:text-base max-lg:landscape:text-xs shadow-[3px_3px_0px_#000]">
         <div class="flex items-center gap-1.5 md:gap-3 flex-wrap min-w-0 flex-1">
           <span class="shrink-0">Vị trí: <strong id="hud-realm" class="text-amber-300">Đền Trần Gian</strong></span>
@@ -130,7 +130,7 @@
         <p class="hidden lg:block text-right text-amber-300 text-sm mt-1.5">Bấm [SPACE] hoặc chạm hộp thoại để tiếp tục ▼</p>
       </div>
 
-      <!-- 2. MÀN HÌNH CHIẾN ĐẤU (1V1 WILD & 2V1 DOUBLE BATTLE GYM) -->
+      <!-- 2. MÀN HÌNH CHIẾN ĐẤU (1V1 WILD & 2V1 DOUBLE BATTLE GYM & PVP 2V2) -->
       <div id="battle-screen" class="hidden absolute inset-0 z-20 bg-[#1E1B4B] flex flex-col justify-between p-2.5 md:p-5 max-lg:landscape:p-1.5 overflow-y-auto">
 
         <div id="battle-tutorial-overlay" class="hidden absolute inset-0 z-30 bg-black/85 flex items-center justify-center p-4">
@@ -504,13 +504,88 @@
         </div>
       </div>
 
+      <!-- 7. MODAL SẢNH CHỜ PVP ONLINE 2V2 -->
+      <div id="pvp-lobby-modal" class="hidden absolute inset-0 z-40 bg-[#18181B]/98 p-3 md:p-6 max-lg:landscape:p-2 flex flex-col justify-between text-white overflow-y-auto">
+        <div class="flex items-center justify-between border-b-2 border-amber-400 pb-2 max-lg:landscape:pb-1">
+          <h3 class="font-jp text-lg md:text-2xl max-lg:landscape:text-base font-bold text-amber-300">⚔️ ĐẤU TRƯỜNG LINH GIỚI 2V2 (ONLINE)</h3>
+          <button type="button" onclick="closePvpLobby()" class="bg-red-600 hover:bg-red-500 px-3 py-1 max-lg:landscape:py-0.5 font-bold border-2 border-white text-sm">✕ Thoát</button>
+        </div>
+
+        <!-- BƯỚC 1: TẠO HOẶC VÀO PHÒNG -->
+        <div id="pvp-step-connect" class="my-auto max-w-md w-full mx-auto bg-stone-900 border-4 border-amber-300 p-4 md:p-5 max-lg:landscape:p-3 space-y-4 max-lg:landscape:space-y-2.5">
+          <div>
+            <label class="block text-xs md:text-sm font-bold uppercase text-amber-300 mb-1">Tên Người Chơi</label>
+            <input id="pvp-player-name" type="text" maxlength="16" placeholder="Nhập tên của bạn..." class="w-full px-3 py-2 max-lg:landscape:py-1.5 bg-stone-950 border-2 border-stone-600 text-white text-base focus:border-amber-300 outline-none">
+          </div>
+
+          <button type="button" onclick="createPvpRoom()" class="w-full py-3 max-lg:landscape:py-2 bg-emerald-500 hover:bg-emerald-400 text-stone-900 font-bold uppercase border-2 border-white text-base md:text-lg">
+            ➕ Tạo Phòng Mới
+          </button>
+
+          <div class="border-t border-stone-700 pt-3 max-lg:landscape:pt-2 space-y-2">
+            <label class="block text-xs md:text-sm font-bold uppercase text-sky-300">Hoặc Nhập Mã Phòng Bạn Bè</label>
+            <div class="flex gap-2">
+              <input id="pvp-join-code" type="text" maxlength="6" placeholder="VD: A7K9P2" class="flex-1 px-3 py-2 max-lg:landscape:py-1.5 bg-stone-950 border-2 border-stone-600 text-white uppercase tracking-widest text-base focus:border-sky-400 outline-none">
+              <button type="button" onclick="joinPvpRoom()" class="px-4 py-2 max-lg:landscape:py-1.5 bg-sky-500 hover:bg-sky-400 text-stone-900 font-bold uppercase border-2 border-white">
+                Vào Phòng
+              </button>
+            </div>
+          </div>
+
+          <p id="pvp-connect-status" class="text-xs md:text-sm text-amber-200 min-h-[1.25rem]"></p>
+        </div>
+
+        <!-- BƯỚC 2: CHỌN 2 THẦN ẤN + 1 YOKAI & SẴN SÀNG -->
+        <div id="pvp-step-setup" class="hidden flex-1 flex flex-col justify-between gap-3 max-lg:landscape:gap-2 my-2 max-lg:landscape:my-1 min-h-0 overflow-y-auto">
+          <div class="bg-stone-900 border-2 border-sky-400 p-2.5 max-lg:landscape:p-1.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs uppercase text-stone-400">Mã Phòng:</span>
+              <strong id="pvp-room-code-display" class="text-lg md:text-xl text-amber-300 tracking-widest">------</strong>
+              <button type="button" onclick="copyPvpRoomCode()" class="px-2 py-0.5 bg-stone-700 hover:bg-stone-600 border border-white text-xs uppercase">📋 Copy</button>
+            </div>
+            <p id="pvp-players-status" class="text-xs md:text-sm text-sky-200 font-bold">Đang chờ...</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-lg:landscape:gap-2 flex-1 min-h-0">
+            <!-- Cột trái: Chọn 2 Thần Ấn cho Ame -->
+            <div class="bg-stone-900 border-2 border-stone-600 p-3 max-lg:landscape:p-2 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex justify-between items-center mb-2 max-lg:landscape:mb-1">
+                  <span class="text-xs md:text-sm font-bold uppercase text-amber-300">⛩️ Chọn 2 Thần Ấn Cho Ame</span>
+                  <span id="pvp-seal-count" class="bg-amber-400 text-stone-900 px-2 py-0.5 text-xs font-bold">2/2</span>
+                </div>
+                <div id="pvp-seals-list" class="space-y-1.5 max-h-48 max-lg:landscape:max-h-32 overflow-y-auto pr-1 text-xs md:text-sm"></div>
+              </div>
+              <div id="pvp-resonance-preview" class="bg-sky-950 border border-sky-400 p-2 text-xs text-sky-100"></div>
+            </div>
+
+            <!-- Cột phải: Chọn 1 Yokai đồng hành -->
+            <div class="bg-stone-900 border-2 border-stone-600 p-3 max-lg:landscape:p-2 flex flex-col justify-between gap-2">
+              <div>
+                <span class="block text-xs md:text-sm font-bold uppercase text-rose-300 mb-2 max-lg:landscape:mb-1">🦊 Chọn 1 Yokai Đồng Hành</span>
+                <div id="pvp-yokai-grid" class="grid grid-cols-2 gap-1.5 max-h-48 max-lg:landscape:max-h-32 overflow-y-auto pr-1"></div>
+              </div>
+              <div id="pvp-yokai-preview" class="bg-stone-950 border border-stone-700 p-2 text-xs text-stone-200"></div>
+            </div>
+          </div>
+
+          <button id="pvp-ready-btn" type="button" onclick="togglePvpReady()" class="w-full py-3 max-lg:landscape:py-2 bg-emerald-500 hover:bg-emerald-400 text-stone-900 font-bold uppercase border-2 border-white text-base md:text-lg">
+            ✅ XÁC NHẬN ĐỘI HÌNH & SẴN SÀNG
+          </button>
+        </div>
+      </div>
+
     </div>
   </main>
 
-  <script src="data.js?v=9"></script>
-  <script src="sound.js?v=9"></script>
-  <script src="game.js?v=9"></script>
-  <script src="pvp.js?v=9"></script>
+  <!-- FIREBASE SDK (BẮT BUỘC CHO PVP REALTIME DATABASE) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script src="data.js?v=12"></script>
+  <script src="sound.js?v=12"></script>
+  <script src="game.js?v=12"></script>
+  <script src="pvp.js?v=12"></script>
   <script>
     function toggleBrowserFullscreen() {
       const target = document.documentElement;

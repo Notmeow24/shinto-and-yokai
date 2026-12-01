@@ -1,5 +1,6 @@
 // ==========================================
 // HỆ THỐNG PVP ONLINE 2V2 QUA FIREBASE REALTIME DATABASE
+// + ĐỒNG BỘ AVATAR PIXEL TRONG TRẬN CHIẾN
 // ==========================================
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCVpvP6NCVAA5xgvyjHux8mkMLG0TkVxmo",
@@ -41,6 +42,136 @@ const pvpState = {
   lastProcessedTurn: 0
 };
 
+// ==========================================
+// BỘ TRA CỨU & HIỂN THỊ SPRITE PIXEL TRONG TRẬN
+// ==========================================
+function findShintoEntityRecord(idOrObj, fallbackImg = '') {
+  const pool = typeof validShintoEntities !== 'undefined'
+    ? validShintoEntities
+    : (typeof shintoEntities !== 'undefined' ? shintoEntities : []);
+  if (!pool.length) return null;
+
+  const id = typeof idOrObj === 'string' ? idOrObj : idOrObj?.id;
+  const name = typeof idOrObj === 'object' ? idOrObj?.name : '';
+  const img = (typeof idOrObj === 'object' ? idOrObj?.image : '') || fallbackImg;
+
+  if (id) {
+    const byId = pool.find(e => e.id === id);
+    if (byId) return byId;
+  }
+  if (name) {
+    const cleanName = name.toLowerCase().trim();
+    const byName = pool.find(e => e.name && (e.name.toLowerCase() === cleanName || cleanName.startsWith(e.name.toLowerCase())));
+    if (byName) return byName;
+  }
+  if (img) {
+    const stem = img.split('/').pop().toLowerCase();
+    const byImg = pool.find(e => e.image && e.image.split('/').pop().toLowerCase() === stem);
+    if (byImg) return byImg;
+  }
+  return null;
+}
+
+function buildPixelCandidateQueue(entityOrId, primarySrc = '', fallbackSrc = '') {
+  const found = findShintoEntityRecord(entityOrId, fallbackSrc || primarySrc);
+  const entityId = typeof entityOrId === 'string' ? entityOrId : (entityOrId?.id || found?.id || '');
+  const artPath = found?.image || fallbackSrc || (primarySrc && !primarySrc.includes('assets/pixel/') ? primarySrc : '');
+
+  const list = [];
+  if (found?.battleSprite) list.push(found.battleSprite);
+  if (typeof entityOrId === 'object' && entityOrId?.battleSprite && entityOrId.battleSprite.includes('assets/pixel/')) {
+    list.push(entityOrId.battleSprite);
+  }
+  if (primarySrc && primarySrc.includes('assets/pixel/')) {
+    list.push(primarySrc);
+  }
+
+  const stems = new Set();
+  if (entityId) {
+    const cap = entityId.charAt(0).toUpperCase() + entityId.slice(1);
+    const space = entityId.replace(/_/g, ' ');
+    const spaceCap = space.replace(/\b\w/g, c => c.toUpperCase());
+    const hyphen = entityId.replace(/_/g, '-');
+    [entityId, cap, space, spaceCap, hyphen].forEach(s => stems.add(s));
+  }
+  if (found?.name) {
+    const firstWord = found.name.split(/[\s-]/)[0];
+    if (firstWord) {
+      stems.add(firstWord);
+      stems.add(firstWord.toLowerCase());
+    }
+    stems.add(found.name);
+  }
+  if (artPath) {
+    const rawStem = artPath.split('/').pop().replace(/\.[^.]+$/, '');
+    if (rawStem) {
+      stems.add(rawStem);
+      stems.add(rawStem.toLowerCase());
+      stems.add(rawStem.replace(/-/g, ' '));
+      stems.add(rawStem.replace(/-/g, '_').toLowerCase());
+    }
+  }
+
+  const suffixes = [' pixel', '-pixel', '_pixel', ''];
+  const exts = ['.png', '.PNG', '.webp', '.jpg', '.jpeg'];
+  exts.forEach(ext => {
+    stems.forEach(stem => {
+      suffixes.forEach(suf => {
+        list.push(`assets/pixel/${stem}${suf}${ext}`);
+      });
+    });
+  });
+
+  if (artPath) list.push(artPath);
+  return [...new Set(list.filter(Boolean))];
+}
+
+window.getEntityMedia = function (dexId, fallbackImg) {
+  const found = findShintoEntityRecord(dexId, fallbackImg);
+  const regularImg = found?.image || fallbackImg || '';
+  const candidates = buildPixelCandidateQueue(found || dexId, found?.battleSprite, regularImg);
+  return {
+    image: regularImg,
+    battleSprite: candidates[0] || regularImg,
+    pixelCandidates: candidates
+  };
+};
+
+window.applySpriteWithFallback = function (imgEl, primarySrc, fallbackSrc, entityOrId = null) {
+  if (!imgEl) return;
+  imgEl.classList.remove('img-illustration');
+  imgEl.classList.add('img-pixel');
+
+  const queue = buildPixelCandidateQueue(entityOrId, primarySrc, fallbackSrc);
+  const encodedQueue = queue.map(p => encodeURI(p));
+  const currentAttr = imgEl.getAttribute('src') || '';
+
+  // Nếu ảnh hiện tại đã tải thành công từ thư mục pixel thì giữ nguyên, tránh nhấp nháy
+  if (
+    imgEl.complete &&
+    imgEl.naturalWidth > 0 &&
+    currentAttr.includes('assets/pixel/') &&
+    encodedQueue.includes(currentAttr)
+  ) {
+    return;
+  }
+
+  const fallbackPath = fallbackSrc || (primarySrc && !primarySrc.includes('assets/pixel/') ? primarySrc : '');
+  let idx = 0;
+
+  const tryNext = () => {
+    if (idx >= queue.length) return;
+    const rawPath = queue[idx++];
+    if (fallbackPath && rawPath === fallbackPath) {
+      console.warn(`[Pixel Sprite] Không tìm thấy ảnh pixel trong assets/pixel/ cho:`, entityOrId || primarySrc);
+    }
+    imgEl.onerror = tryNext;
+    imgEl.src = encodeURI(rawPath);
+  };
+
+  tryNext();
+};
+
 function clearStoryDialogueForPvp() {
   if (typeof dialogueQueue !== 'undefined' && Array.isArray(dialogueQueue)) {
     dialogueQueue.length = 0;
@@ -50,34 +181,18 @@ function clearStoryDialogueForPvp() {
 }
 
 function resolvePvpArtwork(entity) {
-  if (typeof getEntityMedia === 'function' && entity?.id) {
-    return getEntityMedia(entity.id, entity?.image).image || '';
-  }
-  return entity?.image || entity?.battleSprite || '';
+  const found = findShintoEntityRecord(entity, entity?.image);
+  return found?.image || entity?.image || entity?.battleSprite || '';
 }
 
 function resolvePvpSprite(entity) {
-  if (typeof getEntityMedia === 'function' && entity?.id) {
-    return getEntityMedia(entity.id, entity?.image).battleSprite || '';
-  }
-  return entity?.battleSprite || entity?.image || '';
+  const found = findShintoEntityRecord(entity, entity?.image);
+  return found?.battleSprite || entity?.battleSprite || resolvePvpArtwork(entity);
 }
 
 function applyPvpSprite(imgEl, entity) {
   if (!imgEl || !entity) return;
-  imgEl.classList.remove('img-illustration');
-  imgEl.classList.add('img-pixel');
-  const artwork = resolvePvpArtwork(entity);
-  const sprite = resolvePvpSprite(entity);
-  if (typeof applySpriteWithFallback === 'function') {
-    applySpriteWithFallback(imgEl, sprite, artwork, entity.id);
-  } else {
-    imgEl.onerror = () => {
-      imgEl.onerror = null;
-      if (artwork) imgEl.src = encodeURI(artwork);
-    };
-    imgEl.src = encodeURI(sprite);
-  }
+  window.applySpriteWithFallback(imgEl, resolvePvpSprite(entity), resolvePvpArtwork(entity), entity);
 }
 
 function getPvpYokaiPool() {
@@ -152,7 +267,7 @@ function openPvpLobby() {
   const db = initPvpFirebase();
   if (!db) {
     document.getElementById('pvp-connect-status').textContent =
-      '⚠️ Chưa cấu hình Firebase! Hãy dán firebaseConfig của bạn vào đầu file pvp.js.';
+      '⚠️ Không thể kết nối Firebase SDK! Hãy kiểm tra kết nối mạng hoặc thẻ script Firebase trong game.html.';
   }
 
   modal.classList.remove('hidden');
@@ -184,6 +299,34 @@ function cleanupPvpRoom() {
   pvpState.role = null;
   pvpState.isReady = false;
   pvpState.lastProcessedTurn = 0;
+}
+
+function resetPvpBattleDOM() {
+  document.getElementById('pvp-battle-topbar')?.classList.add('hidden');
+  const wrapper = document.getElementById('enemy-slots-wrapper');
+  if (wrapper) wrapper.className = 'grid grid-cols-1 gap-2 max-lg:landscape:gap-1';
+  document.getElementById('enemy-slot-1')?.classList.add('hidden');
+  document.getElementById('enemy-slot-0')?.classList.remove('ring-4', 'ring-rose-500');
+  document.getElementById('enemy-slot-1')?.classList.remove('ring-4', 'ring-rose-500');
+
+  document.getElementById('enemy-ame-canvas-0')?.classList.add('hidden');
+  document.getElementById('enemy-sprite')?.classList.remove('hidden');
+
+  const bagBtn = document.getElementById('battle-btn-bag');
+  if (bagBtn) {
+    bagBtn.disabled = false;
+    bagBtn.textContent = '🎒 Túi Đồ';
+    bagBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+  }
+  const partyBtn = document.getElementById('battle-btn-party');
+  if (partyBtn) {
+    partyBtn.disabled = false;
+    partyBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+  }
+  const runBtn = document.getElementById('battle-btn-run');
+  if (runBtn) {
+    runBtn.textContent = '🏃 Rút Lui';
+  }
 }
 
 function generateRoomCode() {
@@ -335,7 +478,7 @@ function renderPvpTeamBuilder() {
       <button type="button" onclick="selectPvpYokai('${y.id}')" class="p-1.5 border-2 text-left flex items-center gap-1.5 ${
         active ? 'bg-rose-600 text-white border-amber-300 font-bold' : 'bg-stone-950 text-stone-300 border-stone-700'
       }">
-        <img src="${artSrc}" alt="" class="img-illustration w-8 h-8 object-contain border border-white shrink-0">
+        <img src="${encodeURI(artSrc)}" alt="" class="img-illustration w-8 h-8 object-contain border border-white shrink-0">
         <span class="truncate text-xs">${y.name}</span>
       </button>
     `;
@@ -391,8 +534,8 @@ async function togglePvpReady() {
     ? '⏳ ĐÃ SẴN SÀNG (Bấm để hủy)'
     : '✅ XÁC NHẬN ĐỘI HÌNH & SẴN SÀNG';
   btn.className = pvpState.isReady
-    ? 'w-full py-3 bg-amber-400 text-stone-900 font-bold uppercase border-2 border-white text-base md:text-lg'
-    : 'w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-stone-900 font-bold uppercase border-2 border-white text-base md:text-lg';
+    ? 'w-full py-3 max-lg:landscape:py-2 bg-amber-400 text-stone-900 font-bold uppercase border-2 border-white text-base md:text-lg'
+    : 'w-full py-3 max-lg:landscape:py-2 bg-emerald-500 hover:bg-emerald-400 text-stone-900 font-bold uppercase border-2 border-white text-base md:text-lg';
 
   await pvpState.roomRef.child(pvpState.role).update({
     ready: pvpState.isReady,
@@ -410,7 +553,7 @@ function listenToPvpRoom() {
     if (!room) {
       if (gameState === 'BATTLE' && currentBattle?.type === 'PVP') {
         alert('Chủ phòng đã ngắt kết nối!');
-        endBattle();
+        finishPvpMatch('⚠️ Chủ phòng đã rời trận!');
       }
       return;
     }
@@ -446,6 +589,11 @@ function listenToPvpRoom() {
     }
 
     if (room.status === 'IN_BATTLE' && currentBattle?.type === 'PVP') {
+      if (pvpState.role === 'host' && (!guest || !guest.connected)) {
+        finishPvpMatch('🎉 Đối thủ đã thoát trận! Bạn giành chiến thắng!');
+        return;
+      }
+
       if (room.surrenderedBy) {
         const iWon = room.surrenderedBy !== pvpState.role;
         finishPvpMatch(iWon ? '🎉 Đối thủ đã đầu hàng! Bạn giành chiến thắng!' : '🏳️ Bạn đã đầu hàng!');
@@ -492,10 +640,9 @@ function stripPartyMethods(party) {
 function hydratePvpParty(rawParty) {
   return (rawParty || []).map(m => {
     const hydrated = m.isAme ? attachAmeMethods({ ...m }) : { ...m };
-    if (!hydrated.isAme && typeof getEntityMedia === 'function') {
-      const media = getEntityMedia(hydrated.id, hydrated.image);
-      hydrated.image = media.image;
-      hydrated.battleSprite = media.battleSprite;
+    if (!hydrated.isAme) {
+      hydrated.image = resolvePvpArtwork(hydrated);
+      hydrated.battleSprite = resolvePvpSprite(hydrated);
     }
     return hydrated;
   });
@@ -1033,18 +1180,81 @@ function finishPvpMatch(bannerText) {
   document.getElementById('battle-log').textContent = bannerText;
   setTimeout(() => {
     cleanupPvpRoom();
+    resetPvpBattleDOM();
     currentBattle = null;
-    endBattle();
+    if (typeof endBattle === 'function') endBattle();
     clearStoryDialogueForPvp();
-    const rawSave = localStorage.getItem(SAVE_STORAGE_KEY);
+    const rawSave = typeof SAVE_STORAGE_KEY !== 'undefined' ? localStorage.getItem(SAVE_STORAGE_KEY) : null;
     if (!rawSave) {
-      player.party = [];
-      document.getElementById('title-screen').classList.remove('hidden');
-      gameState = 'TITLE';
+      if (typeof player !== 'undefined') player.party = [];
+      document.getElementById('title-screen')?.classList.remove('hidden');
+      if (typeof gameState !== 'undefined') gameState = 'TITLE';
     } else {
-      loadGame();
+      if (typeof loadGame === 'function') loadGame();
       clearStoryDialogueForPvp();
-      gameState = 'EXPLORE';
+      if (typeof gameState !== 'undefined') gameState = 'EXPLORE';
     }
   }, 2400);
 }
+
+// ==========================================
+// TỰ ĐỘNG NỐI CẦU VỚI GAME.JS (PVP & PIXEL SPRITES)
+// ==========================================
+(function installGameJsHooks() {
+  if (typeof window.showMovesMenu === 'function') {
+    const origShowMoves = window.showMovesMenu;
+    window.showMovesMenu = function (...args) {
+      if (typeof currentBattle !== 'undefined' && currentBattle?.type === 'PVP') {
+        return pvpShowMovesMenu();
+      }
+      return origShowMoves.apply(this, args);
+    };
+  }
+
+  if (typeof window.playerRun === 'function') {
+    const origPlayerRun = window.playerRun;
+    window.playerRun = function (...args) {
+      if (typeof currentBattle !== 'undefined' && currentBattle?.type === 'PVP') {
+        return pvpSurrender();
+      }
+      return origPlayerRun.apply(this, args);
+    };
+  }
+
+  if (typeof window.endBattle === 'function') {
+    const origEndBattle = window.endBattle;
+    window.endBattle = function (...args) {
+      resetPvpBattleDOM();
+      return origEndBattle.apply(this, args);
+    };
+  }
+
+  if (typeof window.updateBattleUI === 'function') {
+    const origUpdateBattleUI = window.updateBattleUI;
+    window.updateBattleUI = function (...args) {
+      const res = origUpdateBattleUI.apply(this, args);
+      if (typeof currentBattle === 'undefined' || !currentBattle || currentBattle.type === 'PVP') {
+        return res;
+      }
+
+      // Ép đối thủ trong trận (Thần / Yokai) hiển thị sprite Pixel Art
+      const enemy = currentBattle.enemy;
+      const enemySpriteEl = document.getElementById('enemy-sprite');
+      if (enemy && enemySpriteEl) {
+        window.applySpriteWithFallback(enemySpriteEl, enemy.battleSprite, enemy.image, enemy);
+      }
+
+      // Ép đồng đội Yokai phe ta hiển thị sprite Pixel Art
+      const activeIndices = currentBattle.activeSlotIndices || [0, 1];
+      activeIndices.forEach((partyIdx, slot) => {
+        const ally = typeof player !== 'undefined' ? player.party?.[partyIdx] : null;
+        const allyImg = document.getElementById(`battle-ally-img-${slot}`);
+        if (ally && !ally.isAme && allyImg) {
+          window.applySpriteWithFallback(allyImg, ally.battleSprite, ally.image, ally);
+        }
+      });
+
+      return res;
+    };
+  }
+})();
