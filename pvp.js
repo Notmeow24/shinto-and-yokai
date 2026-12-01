@@ -50,28 +50,33 @@ function clearStoryDialogueForPvp() {
 }
 
 function resolvePvpArtwork(entity) {
-  if (typeof getEntityArtworkSrc === 'function') return getEntityArtworkSrc(entity);
+  if (typeof getEntityMedia === 'function' && entity?.id) {
+    return getEntityMedia(entity.id, entity?.image).image || '';
+  }
   return entity?.image || entity?.battleSprite || '';
 }
 
 function resolvePvpSprite(entity) {
-  if (typeof getEntitySpriteSrc === 'function') return getEntitySpriteSrc(entity);
+  if (typeof getEntityMedia === 'function' && entity?.id) {
+    return getEntityMedia(entity.id, entity?.image).battleSprite || '';
+  }
   return entity?.battleSprite || entity?.image || '';
 }
 
 function applyPvpSprite(imgEl, entity) {
-  if (!imgEl) return;
-  if (typeof applySpriteImage === 'function') {
-    applySpriteImage(imgEl, entity);
-    return;
-  }
-  imgEl.src = resolvePvpSprite(entity);
-  if (entity?.battleSprite) {
-    imgEl.classList.add('img-pixel');
-    imgEl.classList.remove('img-illustration');
+  if (!imgEl || !entity) return;
+  imgEl.classList.remove('img-illustration');
+  imgEl.classList.add('img-pixel');
+  const artwork = resolvePvpArtwork(entity);
+  const sprite = resolvePvpSprite(entity);
+  if (typeof applySpriteWithFallback === 'function') {
+    applySpriteWithFallback(imgEl, sprite, artwork, entity.id);
   } else {
-    imgEl.classList.remove('img-pixel');
-    imgEl.classList.add('img-illustration');
+    imgEl.onerror = () => {
+      imgEl.onerror = null;
+      if (artwork) imgEl.src = encodeURI(artwork);
+    };
+    imgEl.src = encodeURI(sprite);
   }
 }
 
@@ -85,8 +90,8 @@ function getPvpYokaiPool() {
       id: 'kitsune',
       name: 'Kitsune (Cáo Chín Đuôi)',
       element: 'Hỏa / Tâm Linh',
-      image: 'https://images.unsplash.com/photo-1516934024742-b461fba47600?auto=format&fit=crop&w=600&q=80',
-      battleSprite: 'assets/pixel/kitsune.png',
+      image: 'assets/images/kitsune.jpg',
+      battleSprite: 'assets/pixel/kitsune pixel.png',
       stats: { hp: 155, atk: 27, def: 18, spd: 28 },
       moves: [
         { name: 'Hồ Hỏa Cầu', type: 'Hỏa', power: 46, burn: 18, effect: 'damage', desc: 'Bắn cầu lửa thiêu đốt đối thủ mỗi lượt.' },
@@ -101,11 +106,11 @@ function buildStandardizedPvpParty(playerName, sealIds, yokaiId) {
   const ame = createAmeData();
   ame.name = `Ame (${playerName})`;
   ame.level = 15;
-  ame.maxHp = Math.round((220 + 7 * 22) * 1.5); // 561 HP
+  ame.maxHp = Math.round((220 + 7 * 22) * 1.5);
   ame.hp = ame.maxHp;
-  ame.baseAtk = 28 + 7 * 5; // 63
-  ame.baseDef = 18 + 7 * 4; // 46
-  ame.spd = 24 + 7 * 2;     // 38
+  ame.baseAtk = 28 + 7 * 5;
+  ame.baseDef = 18 + 7 * 4;
+  ame.spd = 24 + 7 * 2;
   ame.equippedIds = [...sealIds].slice(0, 2);
 
   const pool = getPvpYokaiPool();
@@ -136,6 +141,7 @@ function buildStandardizedPvpParty(playerName, sealIds, yokaiId) {
 // ==========================================
 function openPvpLobby() {
   clearStoryDialogueForPvp();
+  window.ShintoAudio?.playSfx('ui_open');
   const modal = document.getElementById('pvp-lobby-modal');
   if (!modal) return;
 
@@ -153,6 +159,7 @@ function openPvpLobby() {
 }
 
 function closePvpLobby() {
+  window.ShintoAudio?.playSfx('ui_close');
   cleanupPvpRoom();
   document.getElementById('pvp-lobby-modal')?.classList.add('hidden');
   if (typeof gameState !== 'undefined' && gameState !== 'BATTLE') {
@@ -215,8 +222,10 @@ async function createPvpRoom() {
       }
     });
     pvpState.roomRef.onDisconnect().remove();
+    window.ShintoAudio?.playSfx('ui_select');
     enterPvpSetupStep();
   } catch (err) {
+    window.ShintoAudio?.playSfx('ui_error');
     statusEl.textContent = `❌ Lỗi kết nối Firebase: ${err.message}`;
   }
 }
@@ -228,6 +237,7 @@ async function joinPvpRoom() {
   const code = document.getElementById('pvp-join-code').value.trim().toUpperCase();
   const statusEl = document.getElementById('pvp-connect-status');
   if (!code || code.length < 4) {
+    window.ShintoAudio?.playSfx('ui_error');
     statusEl.textContent = '⚠️ Vui lòng nhập đúng Mã Phòng từ bạn bè!';
     return;
   }
@@ -246,10 +256,12 @@ async function joinPvpRoom() {
     const room = snap.val();
 
     if (!room) {
+      window.ShintoAudio?.playSfx('ui_error');
       statusEl.textContent = '❌ Không tìm thấy mã phòng này hoặc phòng đã đóng!';
       return;
     }
     if (room.guest && room.guest.connected) {
+      window.ShintoAudio?.playSfx('ui_error');
       statusEl.textContent = '❌ Phòng này đã đủ 2 người chơi!';
       return;
     }
@@ -263,8 +275,10 @@ async function joinPvpRoom() {
       yokaiId: pvpState.selectedYokaiId
     });
     ref.child('guest').onDisconnect().remove();
+    window.ShintoAudio?.playSfx('ui_select');
     enterPvpSetupStep();
   } catch (err) {
+    window.ShintoAudio?.playSfx('ui_error');
     statusEl.textContent = `❌ Lỗi vào phòng: ${err.message}`;
   }
 }
@@ -272,6 +286,7 @@ async function joinPvpRoom() {
 function copyPvpRoomCode() {
   if (!pvpState.roomCode) return;
   navigator.clipboard?.writeText(pvpState.roomCode);
+  window.ShintoAudio?.playSfx('ui_select');
   alert(`Đã sao chép mã phòng: ${pvpState.roomCode}`);
 }
 
@@ -285,7 +300,6 @@ function enterPvpSetupStep() {
 }
 
 function renderPvpTeamBuilder() {
-  // 1. Danh sách 5 Thần Ấn
   const sealsContainer = document.getElementById('pvp-seals-list');
   document.getElementById('pvp-seal-count').textContent = `${pvpState.selectedSeals.length}/2`;
   sealsContainer.innerHTML = Object.values(SACRED_SEALS).map(seal => {
@@ -308,7 +322,6 @@ function renderPvpTeamBuilder() {
     resPreview.textContent = 'Hãy chọn đủ 2 Thần Ấn để mở Tuyệt Kỹ Cộng Hưởng!';
   }
 
-  // 2. Danh sách Yokai
   const pool = getPvpYokaiPool();
   if (!pool.some(e => e.id === pvpState.selectedYokaiId) && pool[0]) {
     pvpState.selectedYokaiId = pool[0].id;
@@ -322,7 +335,7 @@ function renderPvpTeamBuilder() {
       <button type="button" onclick="selectPvpYokai('${y.id}')" class="p-1.5 border-2 text-left flex items-center gap-1.5 ${
         active ? 'bg-rose-600 text-white border-amber-300 font-bold' : 'bg-stone-950 text-stone-300 border-stone-700'
       }">
-        <img src="${artSrc}" alt="" class="img-illustration w-8 h-8 object-cover border border-white shrink-0">
+        <img src="${artSrc}" alt="" class="img-illustration w-8 h-8 object-contain border border-white shrink-0">
         <span class="truncate text-xs">${y.name}</span>
       </button>
     `;
@@ -343,9 +356,14 @@ function togglePvpSeal(sealId) {
   const idx = pvpState.selectedSeals.indexOf(sealId);
   if (idx !== -1) {
     pvpState.selectedSeals.splice(idx, 1);
+    window.ShintoAudio?.playSfx('seal_toggle');
   } else {
     if (pvpState.selectedSeals.length >= 2) pvpState.selectedSeals.shift();
     pvpState.selectedSeals.push(sealId);
+    window.ShintoAudio?.playSfx('seal_equip');
+    if (getResonanceMove(pvpState.selectedSeals)) {
+      setTimeout(() => window.ShintoAudio?.playSfx('resonance_chime'), 140);
+    }
   }
   renderPvpTeamBuilder();
 }
@@ -353,17 +371,21 @@ function togglePvpSeal(sealId) {
 function selectPvpYokai(yokaiId) {
   if (pvpState.isReady) return;
   pvpState.selectedYokaiId = yokaiId;
+  window.ShintoAudio?.playSfx('ui_select');
+  window.ShintoAudio?.playYokaiCry(yokaiId);
   renderPvpTeamBuilder();
 }
 
 async function togglePvpReady() {
   if (!pvpState.roomRef) return;
   if (pvpState.selectedSeals.length < 2) {
+    window.ShintoAudio?.playSfx('ui_error');
     alert('Hãy chọn đủ 2 Thần Ấn cho Ame trước khi sẵn sàng!');
     return;
   }
 
   pvpState.isReady = !pvpState.isReady;
+  window.ShintoAudio?.playSfx(pvpState.isReady ? 'ui_select' : 'ui_back');
   const btn = document.getElementById('pvp-ready-btn');
   btn.textContent = pvpState.isReady
     ? '⏳ ĐÃ SẴN SÀNG (Bấm để hủy)'
@@ -468,7 +490,15 @@ function stripPartyMethods(party) {
 }
 
 function hydratePvpParty(rawParty) {
-  return rawParty.map(m => m.isAme ? attachAmeMethods({ ...m }) : { ...m });
+  return (rawParty || []).map(m => {
+    const hydrated = m.isAme ? attachAmeMethods({ ...m }) : { ...m };
+    if (!hydrated.isAme && typeof getEntityMedia === 'function') {
+      const media = getEntityMedia(hydrated.id, hydrated.image);
+      hydrated.image = media.image;
+      hydrated.battleSprite = media.battleSprite;
+    }
+    return hydrated;
+  });
 }
 
 function startPvpBattleScreen(room) {
@@ -486,6 +516,9 @@ function startPvpBattleScreen(room) {
 
   gameState = 'BATTLE';
   isTurnBusy = false;
+  window.ShintoAudio?.resetLowHpWarnings();
+  window.ShintoAudio?.playBgm('god_battle');
+  window.ShintoAudio?.playSfx('battle_start');
 
   currentBattle = {
     type: 'PVP',
@@ -526,7 +559,6 @@ function updatePvpBattleUI() {
   const e0 = currentBattle.enemyParty[0];
   const e1 = currentBattle.enemyParty[1];
 
-  // Enemy Slot 0 (Ame đối thủ)
   document.getElementById('enemy-name').textContent = e0.name;
   document.getElementById('enemy-lv').textContent = `Lv.${e0.level}`;
   document.getElementById('enemy-hp-text').textContent = `${Math.max(0, e0.hp)}/${e0.maxHp}`;
@@ -542,7 +574,6 @@ function updatePvpBattleUI() {
   eCtx.clearRect(0, 0, 64, 64);
   drawAmeSprite(eCtx, 0, 0, 4);
 
-  // Enemy Slot 1 (Yokai đối thủ)
   document.getElementById('enemy-name-1').textContent = e1.name;
   document.getElementById('enemy-lv-1').textContent = `Lv.${e1.level}`;
   document.getElementById('enemy-hp-text-1').textContent = `${Math.max(0, e1.hp)}/${e1.maxHp}`;
@@ -646,12 +677,14 @@ function autoFillRemainingPvpActions() {
 function pvpSelectTarget(enemySlotIdx) {
   if (!currentBattle || currentBattle.type !== 'PVP') return;
   if (currentBattle.enemyParty[enemySlotIdx]?.hp <= 0) return;
+  window.ShintoAudio?.playSfx('ui_select');
   currentBattle.selectedTarget = enemySlotIdx;
   updatePvpBattleUI();
 }
 
 function pvpShowMovesMenu() {
   if (isTurnBusy) return;
+  window.ShintoAudio?.playSfx('ui_open');
   const ally = player.party[currentBattle.commandingSlot];
   const moves = ally.isAme ? ally.getMoves() : ally.moves;
   const container = document.getElementById('battle-moves-menu');
@@ -669,7 +702,10 @@ function pvpShowMovesMenu() {
   const backBtn = document.createElement('button');
   backBtn.className = 'min-h-[44px] bg-stone-600 hover:bg-stone-500 text-white py-1.5 px-2 border-2 border-white uppercase';
   backBtn.textContent = '↩ Quay Lại';
-  backBtn.onclick = showMainBattleMenu;
+  backBtn.onclick = () => {
+    window.ShintoAudio?.playSfx('ui_back');
+    showMainBattleMenu();
+  };
   container.appendChild(backBtn);
 
   document.getElementById('battle-main-menu').classList.add('hidden');
@@ -677,6 +713,7 @@ function pvpShowMovesMenu() {
 }
 
 function onPvpMovePicked(move) {
+  window.ShintoAudio?.playSfx('ui_select');
   const e0Alive = currentBattle.enemyParty[0].hp > 0;
   const e1Alive = currentBattle.enemyParty[1].hp > 0;
   const isSelfOrAoe = move.aoe || ['heal', 'heal_pct', 'cleanse_party', 'evade_turn', 'buff_self'].includes(move.effect);
@@ -705,6 +742,7 @@ function onPvpMovePicked(move) {
 function confirmPvpMoveTarget(targetSlot) {
   const move = pvpState.pendingMove;
   if (!move) return;
+  window.ShintoAudio?.playSfx('ui_select');
 
   currentBattle.queuedActions.push({
     actorSlot: currentBattle.commandingSlot,
@@ -783,20 +821,20 @@ function computeAndPublishPvpTurn(room, turnNum, hostActions, guestActions) {
       const healVal = Math.floor(ally.maxHp * (move.pct || 0.35));
       ally.hp = Math.min(ally.maxHp, ally.hp + healVal);
       myMods.forEach(m => { m.atkMod = Math.max(0, m.atkMod); m.defMod = Math.max(0, m.defMod); m.spdMod = Math.max(0, m.spdMod); m.evaMod = Math.max(0, m.evaMod); m.stunned = false; m.burn = 0; });
-      steps.push({ log: `🍬 ${ally.name} dùng [${move.name}], hồi ${healVal} HP & thanh tẩy đội!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
+      steps.push({ log: `🍬 ${ally.name} dùng [${move.name}], hồi ${healVal} HP & thanh tẩy đội!`, move, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
       return;
     }
 
     if (eff === 'evade_turn') {
       mods.evadeTurn = true;
-      steps.push({ log: `👻 ${ally.name} dùng [${move.name}] ẩn mình né đòn!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
+      steps.push({ log: `👻 ${ally.name} dùng [${move.name}] ẩn mình né đòn!`, move, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
       return;
     }
 
     if (eff === 'heal' || eff === 'heal_pct') {
       const healVal = eff === 'heal_pct' ? Math.floor(ally.maxHp * move.pct) : move.value;
       ally.hp = Math.min(ally.maxHp, ally.hp + healVal);
-      steps.push({ log: `✨ ${ally.name} dùng [${move.name}], hồi ${healVal} HP!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
+      steps.push({ log: `✨ ${ally.name} dùng [${move.name}], hồi ${healVal} HP!`, move, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
       return;
     }
 
@@ -805,7 +843,7 @@ function computeAndPublishPvpTurn(room, turnNum, hostActions, guestActions) {
       if (move.defBoost) mods.defMod += move.defBoost;
       if (move.spdBoost) mods.spdMod += move.spdBoost;
       if (move.evaBoost) mods.evaMod += move.evaBoost;
-      steps.push({ log: `🔥 ${ally.name} kích hoạt [${move.name}] cường hóa chỉ số!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
+      steps.push({ log: `🔥 ${ally.name} kích hoạt [${move.name}] cường hóa chỉ số!`, move, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
       return;
     }
 
@@ -826,11 +864,12 @@ function computeAndPublishPvpTurn(room, turnNum, hostActions, guestActions) {
       if (move.spdDrop) tMod.spdMod -= move.spdDrop;
       if (move.defDrop) tMod.defMod -= move.defDrop;
       if (move.stunChance && Math.random() < move.stunChance) tMod.stunned = true;
-      steps.push({ log: `🌀 ${ally.name} dùng [${move.name}] làm suy yếu ${oppParty[targetIdx].name}!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
+      steps.push({ log: `🌀 ${ally.name} dùng [${move.name}] làm suy yếu ${oppParty[targetIdx].name}!`, move, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
       return;
     }
 
     const hitNotes = [];
+    let didCrit = false;
     targets.forEach(tIdx => {
       const target = oppParty[tIdx];
       const tMod = oppMods[tIdx];
@@ -853,7 +892,10 @@ function computeAndPublishPvpTurn(room, turnNum, hostActions, guestActions) {
 
       let dmg = Math.max(14, Math.floor((move.power + rawAtk + defBonus) - targetDef * 0.55 + (Math.random() * 8 - 4)));
       if (move.aoe && targets.length > 1) dmg = Math.floor(dmg * 0.75);
-      if (move.critBonus && Math.random() < move.critBonus) dmg = Math.floor(dmg * 1.5);
+      if (move.critBonus && Math.random() < move.critBonus) {
+        dmg = Math.floor(dmg * 1.5);
+        didCrit = true;
+      }
 
       target.hp = Math.max(0, target.hp - dmg);
       hitNotes.push(`${target.name} -${dmg} HP`);
@@ -884,6 +926,8 @@ function computeAndPublishPvpTurn(room, turnNum, hostActions, guestActions) {
 
     steps.push({
       log: `⚔️ ${ally.name} dùng [${move.name}] (${hitNotes.join(', ')})!`,
+      move,
+      isCrit: didCrit,
       hostParty: stripPartyMethods(hParty),
       guestParty: stripPartyMethods(gParty)
     });
@@ -892,11 +936,11 @@ function computeAndPublishPvpTurn(room, turnNum, hostActions, guestActions) {
   [0, 1].forEach(i => {
     if (hParty[i].hp > 0 && hMods[i].burn > 0) {
       hParty[i].hp = Math.max(0, hParty[i].hp - hMods[i].burn);
-      steps.push({ log: `🔥 ${hParty[i].name} chịu ${hMods[i].burn} sát thương thiêu đốt!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
+      steps.push({ log: `🔥 ${hParty[i].name} chịu ${hMods[i].burn} sát thương thiêu đốt!`, isBurn: true, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
     }
     if (gParty[i].hp > 0 && gMods[i].burn > 0) {
       gParty[i].hp = Math.max(0, gParty[i].hp - gMods[i].burn);
-      steps.push({ log: `🔥 ${gParty[i].name} chịu ${gMods[i].burn} sát thương thiêu đốt!`, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
+      steps.push({ log: `🔥 ${gParty[i].name} chịu ${gMods[i].burn} sát thương thiêu đốt!`, isBurn: true, hostParty: stripPartyMethods(hParty), guestParty: stripPartyMethods(gParty) });
     }
   });
 
@@ -944,6 +988,7 @@ function playPvpTurnResult(result) {
       player.party = hydratePvpParty(isHost ? result.hostParty : result.guestParty);
       currentBattle.enemyParty = hydratePvpParty(isHost ? result.guestParty : result.hostParty);
       updatePvpBattleUI();
+      window.ShintoAudio?.checkLowHpWarning(player.party);
 
       if (result.winner) {
         if (result.winner === 'draw') finishPvpMatch('🤝 Trận đấu kết thúc với tỷ số HÒA!');
@@ -960,6 +1005,14 @@ function playPvpTurnResult(result) {
     currentBattle.enemyParty = hydratePvpParty(isHost ? step.guestParty : step.hostParty);
     document.getElementById('battle-log').textContent = step.log;
     updatePvpBattleUI();
+    window.ShintoAudio?.checkLowHpWarning(player.party);
+
+    if (step.move) {
+      window.ShintoAudio?.playMoveSfx(step.move, { isCrit: Boolean(step.isCrit) });
+    } else if (step.isBurn) {
+      window.ShintoAudio?.playSfx('hit_normal', { volume: 0.55 });
+    }
+
     setTimeout(nextStep, 1200);
   }
 
@@ -975,6 +1028,8 @@ async function pvpSurrender() {
 function finishPvpMatch(bannerText) {
   isTurnBusy = true;
   clearStoryDialogueForPvp();
+  window.ShintoAudio?.playSfx('victory');
+  window.ShintoAudio?.playBgm('exploration');
   document.getElementById('battle-log').textContent = bannerText;
   setTimeout(() => {
     cleanupPvpRoom();

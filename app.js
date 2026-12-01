@@ -8,17 +8,16 @@ const nextBtn = document.getElementById('next-btn');
 
 if (dexListEl) {
   let currentFilter = 'all';
-  let filteredEntities = [...shintoEntities];
+  let filteredEntities = [...validShintoEntities];
   let selectedIndex = 0;
 
-  // Lấy danh sách đã bắt được từ game.html (nếu có)
   const caughtList = JSON.parse(localStorage.getItem('shintoCaught')) || [];
 
   function applyFilter(filter) {
     currentFilter = filter;
     filteredEntities = filter === 'all'
-      ? [...shintoEntities]
-      : shintoEntities.filter(item => item.category === filter);
+      ? [...validShintoEntities]
+      : validShintoEntities.filter(item => item.category === filter);
     selectedIndex = 0;
     renderDexList();
     if (filteredEntities.length > 0) {
@@ -61,26 +60,32 @@ if (dexListEl) {
   }
 
   function selectEntity(index) {
-    selectedIndex = index;
     const item = filteredEntities[index];
     if (!item) return;
 
-    renderDexList(); // Cập nhật trạng thái highlight bên danh sách trái
+    window.ShintoAudio?.playSfx('dex_scroll', { volume: 0.55 });
+    window.ShintoAudio?.playYokaiCry(item.id);
+
+    selectedIndex = index;
+    renderDexList();
 
     const numStr = String(index + 1).padStart(3, '0');
     document.getElementById('dex-number').textContent = `#${numStr}`;
+
+    // Luôn dùng Art thường (item.image) cho giao diện Dex
     const dexImg = document.getElementById('dex-img');
     dexImg.classList.remove('img-pixel');
     dexImg.classList.add('img-illustration');
     dexImg.src = item.image;
-    document.getElementById('dex-category').textContent = item.categoryLabel;
+
+    document.getElementById('dex-category').textContent =
+      item.categoryLabel || (item.category === 'kami' ? 'Thần Linh (Kami)' : 'Yêu Quái (Yokai)');
     document.getElementById('dex-kanji').textContent = item.kanji;
     document.getElementById('dex-name').textContent = item.name;
     document.getElementById('dex-element').textContent = item.element || 'Thần Bí';
     document.getElementById('dex-details').textContent = item.details;
-    document.getElementById('dex-pop').textContent = item.popCulture;
+    document.getElementById('dex-pop').textContent = item.popCulture || item.summary || '';
 
-    // Huy hiệu đã thu phục trong game
     const caughtBadge = document.getElementById('dex-caught-badge');
     if (caughtList.includes(item.id)) {
       caughtBadge.classList.remove('hidden');
@@ -88,7 +93,6 @@ if (dexListEl) {
       caughtBadge.classList.add('hidden');
     }
 
-    // Render 4 chiêu thức (Fallback nếu dữ liệu chưa khai báo đủ 4 chiêu)
     const movesContainer = document.getElementById('dex-moves');
     const moveDetailBox = document.getElementById('move-detail-box');
     movesContainer.innerHTML = '';
@@ -108,33 +112,34 @@ if (dexListEl) {
         <span class="text-xs text-red-700 font-bold uppercase mt-1">[${move.type}]</span>
       `;
       btn.addEventListener('click', () => {
+        window.ShintoAudio?.playSfx('ui_select', { volume: 0.5 });
         moveDetailBox.innerHTML = `<strong class="text-white">${move.name} (${move.type}):</strong> ${move.desc}`;
       });
       movesContainer.appendChild(btn);
 
-      // Mặc định hiển thị thông tin Chiêu 1 khi mới mở nhân vật
       if (mIndex === 0) {
         moveDetailBox.innerHTML = `<strong class="text-white">${move.name} (${move.type}):</strong> ${move.desc}`;
       }
     });
   }
 
-  // Nút điều hướng Trước / Sau trên máy Pokédex
   prevBtn.addEventListener('click', () => {
     if (filteredEntities.length === 0) return;
+    window.ShintoAudio?.playSfx('ui_select');
     const newIndex = (selectedIndex - 1 + filteredEntities.length) % filteredEntities.length;
     selectEntity(newIndex);
   });
 
   nextBtn.addEventListener('click', () => {
     if (filteredEntities.length === 0) return;
+    window.ShintoAudio?.playSfx('ui_select');
     const newIndex = (selectedIndex + 1) % filteredEntities.length;
     selectEntity(newIndex);
   });
 
-  // Bộ lọc Kami / Yokai
   filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
+      window.ShintoAudio?.playSfx('ui_select');
       filterBtns.forEach(b => {
         b.classList.remove('bg-amber-300');
         b.classList.add('bg-white');
@@ -145,7 +150,6 @@ if (dexListEl) {
     });
   });
 
-  // Khởi chạy lần đầu
   applyFilter('all');
 }
 
@@ -158,6 +162,7 @@ const resultBox = document.getElementById('omikuji-result');
 
 if (drawBtn) {
   drawBtn.addEventListener('click', () => {
+    window.ShintoAudio?.playSfx('ui_select');
     drawBtn.disabled = true;
     drawBtn.textContent = 'ĐANG LẮC XĂM...';
     resultBox.classList.add('hidden');
@@ -165,14 +170,15 @@ if (drawBtn) {
 
     setTimeout(() => {
       omikujiBox.classList.remove('animate-shake');
+      window.ShintoAudio?.playSfx('resonance_chime', { volume: 0.7 });
       const randomFortune = omikujiList[Math.floor(Math.random() * omikujiList.length)];
-      
+
       const levelEl = document.getElementById('result-level');
       levelEl.textContent = randomFortune.level;
-      
+
       document.getElementById('result-message').textContent = randomFortune.message;
       document.getElementById('result-advice').textContent = "💡 Gợi ý: " + randomFortune.advice;
-      
+
       resultBox.classList.remove('hidden');
       drawBtn.disabled = false;
       drawBtn.textContent = '▶ RÚT LẠI QUẺ KHÁC';

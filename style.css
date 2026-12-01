@@ -114,19 +114,6 @@ body {
   box-shadow: 0px 0px 0px var(--ink-pixel);
 }
 
-/* Giữ độ sắc nét cho ảnh pixel (chiến đấu / map) */
-img,
-#enemy-sprite,
-#battle-ally-img-0,
-#battle-ally-img-1 {
-  image-rendering: pixelated;
-}
-
-/* Ảnh tranh minh họa trong Yōkaidex giữ độ mượt tự nhiên */
-#ydex-img {
-  image-rendering: auto;
-}
-
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-8px) rotate(-5deg); }
@@ -144,17 +131,24 @@ img,
   animation: blink 1s steps(2) infinite;
 }
 
-/* Tách biệt rendering ảnh pixel và ảnh minh họa */
+/* 1. PIXEL ART: Model trong trận chiến (1v1, 2v1, PvP 2v2), đội hình & bản đồ */
 .img-pixel,
 #enemy-sprite,
 #enemy-sprite-1,
-[id^="battle-ally-img-"] {
+[id^="battle-ally-img-"],
+img[src*="assets/pixel/"] {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  object-fit: contain;
 }
 
+/* 2. ART THƯỜNG: Shinto-Dex (#dex-img) & Yōkaidex (#ydex-img) */
 .img-illustration,
 #ydex-img,
-#dex-img {
+#dex-img,
+img[src*="assets/images/"] {
   image-rendering: auto;
+  object-fit: contain;
 }

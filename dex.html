@@ -6,25 +6,23 @@
   <title>SHINTO-DEX // Pokédex Thần & Yokai</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body class="antialiased selection:bg-red-600 selection:text-white flex flex-col min-h-screen">
-<!-- Dán vào trong <head> của dex.html -->
 <script>
   if (localStorage.getItem('shintoQuestCompleted') !== 'true') {
     alert('🔒 Trang Shinto-Dex chỉ mở khóa sau khi bạn hoàn thành game ít nhất 1 lần!');
     window.location.replace('game.html');
   }
 </script>
-  <!-- NAVBAR -->
-   <!-- Thanh Navbar đồng bộ trong <body> của dex.html -->
+
 <nav class="sticky top-0 z-40 bg-[#18181B] text-white border-b-4 border-red-600">
   <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
     <a href="game.html" class="flex items-center gap-3 font-jp font-bold text-xl tracking-wider text-amber-300">
       <span class="bg-red-600 text-white px-2 py-0.5 border-2 border-white">⛩️</span>
       <span>SHINTO QUEST</span>
     </a>
-    <div class="flex gap-4 md:gap-8 text-lg uppercase tracking-wide">
+    <div class="flex gap-4 md:gap-8 text-lg uppercase tracking-wide items-center">
       <button type="button" data-audio-toggle onclick="window.ShintoAudio && ShintoAudio.toggleMute()" class="bg-sky-500 hover:bg-sky-400 text-stone-900 px-2.5 py-0.5 border border-white font-bold uppercase cursor-pointer text-sm md:text-base">
         🔊 Âm
       </button>
@@ -34,127 +32,105 @@
   </div>
 </nav>
 
-  <!-- KHUNG MÁY POKÉDEX CHÍNH -->
-  <main class="py-8 px-4 max-w-6xl mx-auto flex-1 w-full">
-    
-    <!-- Vỏ máy Pokédex màu đỏ son -->
-    <div class="bg-[#DC2626] pixel-box p-4 md:p-6">
-      
-      <!-- Thanh đèn tín hiệu Pokédex phía trên -->
-      <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-6 border-b-4 border-stone-900">
-        <div class="flex items-center gap-4">
-          <!-- Thấu kính xanh dương đặc trưng -->
-          <div class="w-12 h-12 rounded-full bg-cyan-400 border-4 border-white shadow-[inset_-3px_-3px_0px_#0891B2] flex items-center justify-center">
-            <div class="w-3 h-3 rounded-full bg-white/80 -translate-x-1.5 -translate-y-1.5"></div>
-          </div>
-          <!-- 3 đèn LED nhỏ -->
-          <div class="flex gap-2">
-            <span class="w-4 h-4 rounded-full bg-red-900 border-2 border-stone-900"></span>
-            <span class="w-4 h-4 rounded-full bg-amber-300 border-2 border-stone-900"></span>
-            <span class="w-4 h-4 rounded-full bg-emerald-400 border-2 border-stone-900"></span>
-          </div>
-          <h1 class="font-jp text-2xl md:text-3xl font-bold text-white tracking-wider drop-shadow-[2px_2px_0px_#18181B]">
-            SHINTO-DEX <span class="text-amber-300 text-lg hidden sm:inline">// BÁCH KHOA LINH THỂ</span>
-          </h1>
+<main class="py-8 px-4 max-w-6xl mx-auto flex-1 w-full">
+  <div class="bg-[#DC2626] pixel-box p-4 md:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-6 border-b-4 border-stone-900">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-full bg-cyan-400 border-4 border-white shadow-[inset_-3px_-3px_0px_#0891B2] flex items-center justify-center">
+          <div class="w-3 h-3 rounded-full bg-white/80 -translate-x-1.5 -translate-y-1.5"></div>
         </div>
-
-        <!-- Bộ lọc phân loại -->
-        <div class="flex flex-wrap gap-2" id="filter-buttons">
-          <button data-filter="all" class="filter-btn pixel-btn px-3 py-1 text-base font-bold bg-amber-300 text-stone-900 uppercase">Tất cả</button>
-          <button data-filter="kami" class="filter-btn pixel-btn px-3 py-1 text-base font-bold bg-white text-stone-900 uppercase">Kami (Thần)</button>
-          <button data-filter="yokai" class="filter-btn pixel-btn px-3 py-1 text-base font-bold bg-white text-stone-900 uppercase">Yokai (Quái)</button>
+        <div class="flex gap-2">
+          <span class="w-4 h-4 rounded-full bg-red-900 border-2 border-stone-900"></span>
+          <span class="w-4 h-4 rounded-full bg-amber-300 border-2 border-stone-900"></span>
+          <span class="w-4 h-4 rounded-full bg-emerald-400 border-2 border-stone-900"></span>
         </div>
+        <h1 class="font-jp text-2xl md:text-3xl font-bold text-white tracking-wider drop-shadow-[2px_2px_0px_#18181B]">
+          SHINTO-DEX <span class="text-amber-300 text-lg hidden sm:inline">// BÁCH KHOA LINH THỂ</span>
+        </h1>
       </div>
 
-      <!-- BỐ CỤC 2 MÀN HÌNH (TRÁI: DANH SÁCH | PHẢI: CHI TIẾT LORE & CHIÊU THỨC) -->
-      <div class="grid lg:grid-cols-12 gap-6 items-start">
-        
-        <!-- MÀN HÌNH TRÁI: DANH SÁCH MỤC LỤC (5 CỘT) -->
-        <div class="lg:col-span-5 flex flex-col gap-4">
-          <div class="bg-[#18181B] p-3 pixel-box-sm">
-            <div class="flex justify-between items-center text-amber-300 text-base border-b-2 border-stone-700 pb-2 mb-2 px-1">
-              <span>DANH SÁCH DỮ LIỆU</span>
-              <span id="dex-count">0 MỤC</span>
-            </div>
-            <!-- Vùng cuộn danh sách -->
-            <div id="dex-list" class="space-y-2 max-h-[430px] overflow-y-auto pr-1"></div>
-          </div>
-
-          <!-- Cụm nút điều hướng vật lý dưới màn hình trái -->
-          <div class="grid grid-cols-2 gap-4">
-            <button id="prev-btn" class="pixel-btn bg-stone-800 text-white py-2.5 text-xl font-bold uppercase hover:bg-stone-700">
-              ▲ Mục Trước
-            </button>
-            <button id="next-btn" class="pixel-btn bg-stone-800 text-white py-2.5 text-xl font-bold uppercase hover:bg-stone-700">
-              ▼ Mục Sau
-            </button>
-          </div>
-        </div>
-
-        <!-- MÀN HÌNH PHẢI: MÀN HÌNH LCD HIỂN THỊ CHI TIẾT (7 CỘT) -->
-        <div class="lg:col-span-7 bg-[#E5EAD7] p-4 md:p-6 pixel-box-sm text-stone-900 space-y-5">
-          
-          <!-- Phần 1: Ảnh chân dung & Chỉ số cơ bản -->
-          <div class="flex flex-col sm:flex-row gap-4 items-center sm:items-stretch bg-white p-3 border-4 border-stone-900">
-            <div class="w-40 h-40 shrink-0 bg-stone-200 border-4 border-stone-900 relative overflow-hidden">
-              <img id="dex-img" src="" alt="" class="w-full h-full object-cover">
-              <span id="dex-number" class="absolute top-1 left-1 bg-stone-900 text-amber-300 text-sm px-1.5 font-bold">#001</span>
-            </div>
-            
-            <div class="flex-1 flex flex-col justify-between text-center sm:text-left">
-              <div>
-                <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2 mb-1">
-                  <span id="dex-category" class="bg-red-600 text-white text-sm px-2 py-0.5 font-bold border-2 border-stone-900"></span>
-                  <span id="dex-caught-badge" class="hidden bg-emerald-500 text-stone-900 text-sm px-2 py-0.5 font-bold border-2 border-stone-900">★ ĐÃ THU PHỤC</span>
-                </div>
-                <p id="dex-kanji" class="font-jp text-red-700 text-lg font-bold mt-1"></p>
-                <h2 id="dex-name" class="font-jp text-3xl font-bold text-stone-900 leading-none"></h2>
-              </div>
-
-              <div class="mt-3 pt-2 border-t-2 border-dashed border-stone-300 text-lg">
-                <p><strong>Thuộc tính:</strong> <span id="dex-element" class="text-red-700 font-bold"></span></p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Phần 2: Hồ sơ Truyền thuyết (LORE) -->
-          <div class="bg-white p-4 border-4 border-stone-900 space-y-2">
-            <div class="flex items-center justify-between border-b-2 border-stone-900 pb-1">
-              <span class="font-bold text-lg uppercase bg-stone-900 text-amber-300 px-2">📖 LORE // TRUYỀN THUYẾT</span>
-            </div>
-            <p id="dex-details" class="text-xl leading-snug text-stone-800"></p>
-            <div class="bg-amber-100 border-2 border-stone-900 p-2.5 mt-2 text-lg">
-              <strong class="text-red-700">★ Anime / Game:</strong> <span id="dex-pop"></span>
-            </div>
-          </div>
-
-          <!-- Phần 3: Bảng 4 Chiêu Thức (MOVESET) -->
-          <div class="bg-white p-4 border-4 border-stone-900 space-y-3">
-            <div class="flex items-center justify-between border-b-2 border-stone-900 pb-1">
-              <span class="font-bold text-lg uppercase bg-red-600 text-white px-2">⚔️ BỘ CHIÊU THỨC (MOVES)</span>
-              <span class="text-sm text-stone-500">Bấm vào chiêu để xem</span>
-            </div>
-            
-            <!-- Lưới 4 chiêu thức -->
-            <div id="dex-moves" class="grid grid-cols-2 gap-3"></div>
-
-            <!-- Khung hiển thị mô tả chiêu thức đang chọn -->
-            <div id="move-detail-box" class="bg-[#18181B] text-amber-200 p-3 border-2 border-stone-900 text-lg">
-              ▶ Chọn một chiêu thức ở trên để xem chi tiết.
-            </div>
-          </div>
-
-        </div>
+      <div class="flex flex-wrap gap-2" id="filter-buttons">
+        <button data-filter="all" class="filter-btn pixel-btn px-3 py-1 text-base font-bold bg-amber-300 text-stone-900 uppercase">Tất cả</button>
+        <button data-filter="kami" class="filter-btn pixel-btn px-3 py-1 text-base font-bold bg-white text-stone-900 uppercase">Kami (Thần)</button>
+        <button data-filter="yokai" class="filter-btn pixel-btn px-3 py-1 text-base font-bold bg-white text-stone-900 uppercase">Yokai (Quái)</button>
       </div>
-
     </div>
-  </main>
 
-  <footer class="bg-[#18181B] text-stone-400 py-6 text-center border-t-4 border-stone-900 text-lg mt-8">
-    <p>SHINTO-DEX DATABASE • DỮ LIỆU ĐỒNG BỘ TỪ DATA.JS</p>
-  </footer>
+    <div class="grid lg:grid-cols-12 gap-6 items-start">
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <div class="bg-[#18181B] p-3 pixel-box-sm">
+          <div class="flex justify-between items-center text-amber-300 text-base border-b-2 border-stone-700 pb-2 mb-2 px-1">
+            <span>DANH SÁCH DỮ LIỆU</span>
+            <span id="dex-count">0 MỤC</span>
+          </div>
+          <div id="dex-list" class="space-y-2 max-h-[430px] overflow-y-auto pr-1"></div>
+        </div>
 
-<script src="sound.js?v=1"></script>
+        <div class="grid grid-cols-2 gap-4">
+          <button id="prev-btn" class="pixel-btn bg-stone-800 text-white py-2.5 text-xl font-bold uppercase hover:bg-stone-700">
+            ▲ Mục Trước
+          </button>
+          <button id="next-btn" class="pixel-btn bg-stone-800 text-white py-2.5 text-xl font-bold uppercase hover:bg-stone-700">
+            ▼ Mục Sau
+          </button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-[#E5EAD7] p-4 md:p-6 pixel-box-sm text-stone-900 space-y-5">
+        <div class="flex flex-col sm:flex-row gap-4 items-center sm:items-stretch bg-white p-3 border-4 border-stone-900">
+          <div class="w-40 h-40 shrink-0 bg-stone-200 border-4 border-stone-900 relative overflow-hidden flex items-center justify-center">
+            <img id="dex-img" src="" alt="" class="img-illustration w-full h-full object-contain">
+            <span id="dex-number" class="absolute top-1 left-1 bg-stone-900 text-amber-300 text-sm px-1.5 font-bold">#001</span>
+          </div>
+
+          <div class="flex-1 flex flex-col justify-between text-center sm:text-left">
+            <div>
+              <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2 mb-1">
+                <span id="dex-category" class="bg-red-600 text-white text-sm px-2 py-0.5 font-bold border-2 border-stone-900"></span>
+                <span id="dex-caught-badge" class="hidden bg-emerald-500 text-stone-900 text-sm px-2 py-0.5 font-bold border-2 border-stone-900">★ ĐÃ THU PHỤC</span>
+              </div>
+              <p id="dex-kanji" class="font-jp text-red-700 text-lg font-bold mt-1"></p>
+              <h2 id="dex-name" class="font-jp text-3xl font-bold text-stone-900 leading-none"></h2>
+            </div>
+
+            <div class="mt-3 pt-2 border-t-2 border-dashed border-stone-300 text-lg">
+              <p><strong>Thuộc tính:</strong> <span id="dex-element" class="text-red-700 font-bold"></span></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 border-4 border-stone-900 space-y-2">
+          <div class="flex items-center justify-between border-b-2 border-stone-900 pb-1">
+            <span class="font-bold text-lg uppercase bg-stone-900 text-amber-300 px-2">📖 LORE // TRUYỀN THUYẾT</span>
+          </div>
+          <p id="dex-details" class="text-xl leading-snug text-stone-800"></p>
+          <div class="bg-amber-100 border-2 border-stone-900 p-2.5 mt-2 text-lg">
+            <strong class="text-red-700">★ Anime / Game:</strong> <span id="dex-pop"></span>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 border-4 border-stone-900 space-y-3">
+          <div class="flex items-center justify-between border-b-2 border-stone-900 pb-1">
+            <span class="font-bold text-lg uppercase bg-red-600 text-white px-2">⚔️ BỘ CHIÊU THỨC (MOVES)</span>
+            <span class="text-sm text-stone-500">Bấm vào chiêu để xem</span>
+          </div>
+
+          <div id="dex-moves" class="grid grid-cols-2 gap-3"></div>
+
+          <div id="move-detail-box" class="bg-[#18181B] text-amber-200 p-3 border-2 border-stone-900 text-lg">
+            ▶ Chọn một chiêu thức ở trên để xem chi tiết.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="bg-[#18181B] text-stone-400 py-6 text-center border-t-4 border-stone-900 text-lg mt-8">
+  <p>SHINTO-DEX DATABASE • DỮ LIỆU ĐỒNG BỘ TỪ DATA.JS</p>
+</footer>
+
+<script src="sound.js?v=9"></script>
 <script src="data.js?v=10"></script>
 <script src="app.js?v=10"></script>
 </body>
