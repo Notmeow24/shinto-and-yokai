@@ -9,25 +9,26 @@
   <title>SHINTO QUEST // Linh Giới Phiêu Lưu Ký</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body style="touch-action: manipulation; overscroll-behavior: none;" class="antialiased select-none selection:bg-red-600 selection:text-white h-[100dvh] w-screen overflow-hidden flex flex-col bg-[#121215]">
 
   <!-- NAVBAR GỌN -->
   <nav class="shrink-0 z-40 bg-[#18181B] text-white border-b-2 md:border-b-4 border-red-600">
-    <div class="w-full px-3 md:px-6 h-10 md:h-12 max-lg:landscape:h-9 flex items-center justify-between">
-      <a href="game.html" class="flex items-center gap-2 font-jp font-bold text-base md:text-xl max-lg:landscape:text-sm tracking-wider text-amber-300">
+    <div class="w-full px-2.5 md:px-6 h-10 md:h-12 max-lg:landscape:h-9 flex items-center justify-between gap-2">
+      <a href="game.html" class="flex items-center gap-1.5 md:gap-2 font-jp font-bold text-sm sm:text-base md:text-xl max-lg:landscape:text-sm tracking-wider text-amber-300 shrink-0">
         <span class="bg-red-600 text-white px-1.5 py-0.5 border border-white text-xs md:text-sm">⛩️</span>
-        <span>SHINTO QUEST</span>
+        <span class="hidden sm:inline">SHINTO QUEST</span>
       </a>
-      <div class="flex gap-3 md:gap-8 text-sm md:text-lg max-lg:landscape:text-xs uppercase tracking-wide items-center">
+      <div class="flex gap-2 sm:gap-4 md:gap-6 text-xs sm:text-sm md:text-lg max-lg:landscape:text-xs uppercase tracking-wide items-center whitespace-nowrap">
         <button type="button" data-audio-toggle onclick="window.ShintoAudio && ShintoAudio.toggleMute()" class="bg-sky-500 hover:bg-sky-400 text-stone-900 px-2 py-1 max-lg:landscape:py-0.5 border border-white font-bold uppercase cursor-pointer">
           🔊 Âm
         </button>
-        <button type="button" onclick="toggleBrowserFullscreen()" class="bg-amber-400 hover:bg-amber-300 text-stone-900 px-2.5 py-1 max-lg:landscape:py-0.5 border border-white font-bold uppercase cursor-pointer">
+        <button type="button" onclick="toggleBrowserFullscreen()" class="bg-amber-400 hover:bg-amber-300 text-stone-900 px-2 py-1 max-lg:landscape:py-0.5 border border-white font-bold uppercase cursor-pointer">
           ⛶ Full
         </button>
         <a href="game.html" class="text-amber-300 underline decoration-2 underline-offset-4">▶ Chơi</a>
+        <a href="omikuji.html" class="text-stone-300 hover:text-amber-300 transition">🎋 Rút Quẻ</a>
         <a id="nav-shinto-dex" href="dex.html" onclick="return handleShintoDexNav(event)" class="text-stone-400 cursor-not-allowed transition">
           🔒 Shinto-Dex
         </a>
@@ -582,10 +583,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
-  <script src="data.js?v=12"></script>
-  <script src="sound.js?v=12"></script>
-  <script src="game.js?v=12"></script>
-  <script src="pvp.js?v=12"></script>
+  <script src="data.js?v=13"></script>
+  <script src="sound.js?v=13"></script>
+  <script src="game.js?v=13"></script>
+  <script src="pvp.js?v=13"></script>
   <script>
     function toggleBrowserFullscreen() {
       const target = document.documentElement;
