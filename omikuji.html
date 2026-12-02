@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>SHINTO QUEST // Rút Quẻ Đầu Năm (Omikuji)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=12">
+  <style>
+    @keyframes shakeOmikuji {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      20% { transform: rotate(-12deg) translateY(-6px); }
+      40% { transform: rotate(12deg) translateY(-10px); }
+      60% { transform: rotate(-10deg) translateY(-5px); }
+      80% { transform: rotate(10deg) translateY(-8px); }
+    }
+    .animate-shake-box {
+      animation: shakeOmikuji 0.55s ease-in-out infinite;
+    }
+    @keyframes stickPop {
+      0% { transform: translateY(20px); opacity: 0; }
+      100% { transform: translateY(-18px); opacity: 1; }
+    }
+    .animate-stick-pop {
+      animation: stickPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="antialiased select-none selection:bg-red-600 selection:text-white min-h-[100dvh] flex flex-col bg-[#121215] text-white">
+
+  <!-- NAVBAR ĐỒNG BỘ VỚI GAME.HTML -->
+  <nav class="shrink-0 z-40 bg-[#18181B] text-white border-b-2 md:border-b-4 border-red-600">
+    <div class="w-full px-3 md:px-6 h-11 md:h-12 flex items-center justify-between">
+      <a href="game.html" class="flex items-center gap-2 font-jp font-bold text-base md:text-xl tracking-wider text-amber-300">
+        <span class="bg-red-600 text-white px-1.5 py-0.5 border border-white text-xs md:text-sm">⛩️</span>
+        <span>SHINTO QUEST</span>
+      </a>
+      <div class="flex gap-2.5 md:gap-6 text-xs md:text-lg uppercase tracking-wide items-center">
+        <button type="button" data-audio-toggle onclick="window.ShintoAudio && ShintoAudio.toggleMute()" class="bg-sky-500 hover:bg-sky-400 text-stone-900 px-2 py-0.5 border border-white font-bold uppercase cursor-pointer">
+          🔊 Âm
+        </button>
+        <a href="game.html" class="text-stone-300 hover:text-amber-300 transition">▶ Chơi</a>
+        <a href="omikuji.html" class="text-amber-300 underline decoration-2 underline-offset-4 font-bold">🎋 Rút Quẻ</a>
+        <a href="dex.html" class="text-stone-300 hover:text-amber-300 transition">📖 Shinto-Dex</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="flex-1 w-full max-w-4xl mx-auto p-3 md:p-6 flex flex-col justify-between gap-4">
+
+    <!-- TIÊU ĐỀ ĐỀN THẦN -->
+    <header class="text-center space-y-1.5 bg-gradient-to-r from-[#1E1B4B] via-[#311042] to-[#1E1B4B] border-4 border-amber-300 p-3 md:p-4 shadow-[4px_4px_0px_#000]">
+      <div class="inline-block bg-red-600 text-white px-3 py-0.5 text-xs md:text-sm font-bold uppercase tracking-widest border border-white">
+        ⛩️ LINH QUẺ ĐẦU NĂM • おみくじ
+      </div>
+      <h1 class="font-jp text-2xl md:text-4xl font-bold text-amber-300 drop-shadow-[3px_3px_0px_#991B1B]">
+        THẦN XÃ CẦU MAY LINH GIỚI
+      </h1>
+      <p class="text-xs md:text-base text-sky-200">
+        Thành tâm lắc ống xăm gỗ để nhận lời sấm truyền từ Ngũ Thần &amp; Yokai cho năm mới!
+      </p>
+    </header>
+
+    <!-- KHU VỰC 1: ỐNG XĂM & HƯỚNG DẪN CỦA AME -->
+    <section id="shrine-draw-stage" class="flex-1 flex flex-col items-center justify-center bg-[#18181B] border-4 border-stone-600 p-4 md:p-6 gap-5 shadow-[6px_6px_0px_#000]">
+
+      <!-- Hộp thoại Ame -->
+      <div class="w-full max-w-xl bg-sky-950/90 border-2 border-sky-400 p-3 flex items-center gap-3">
+        <div class="w-14 h-14 bg-sky-900 border-2 border-white flex items-center justify-center shrink-0">
+          <canvas id="omikuji-ame-canvas" width="64" height="64" class="img-pixel w-12 h-12"></canvas>
+        </div>
+        <div class="text-xs md:text-base leading-snug">
+          <span class="bg-rose-500 text-white px-2 py-0.5 text-xs font-bold uppercase">Ame 🎀</span>
+          <p id="ame-shrine-speech" class="text-sky-100 mt-1">
+            "Chào mừng đến gian cầu quẻ đầu năm! Hãy hít thở sâu, nghĩ về điều bạn mong ước rồi bấm lắc ống xăm nhé!"
+          </p>
+        </div>
+      </div>
+
+      <!-- Ống xăm Omikuji-bako Pixel -->
+      <div class="relative flex flex-col items-center justify-center py-4">
+        <!-- Thanh xăm bật ra -->
+        <div id="omikuji-stick" class="hidden mb-[-14px] z-10 bg-amber-200 text-stone-900 border-2 border-stone-900 px-3 py-1 font-jp font-bold text-sm md:text-base shadow-[2px_2px_0px_#000]">
+          第 一 番
+        </div>
+
+        <!-- Hộp gỗ lục giác -->
+        <div id="omikuji-cylinder" onclick="startDrawOmikuji()" class="cursor-pointer w-28 h-40 md:w-32 md:h-48 bg-gradient-to-b from-amber-700 via-amber-800 to-amber-950 border-4 border-amber-300 flex flex-col items-center justify-between p-3 shadow-[6px_6px_0px_#000] hover:border-white transition">
+          <div class="w-6 h-2 bg-stone-950 border border-amber-400"></div>
+          <div class="bg-[#F5F5F4] text-red-700 border-2 border-stone-900 px-2 py-3 font-jp font-bold text-lg md:text-xl leading-tight text-center">
+            御<br>神<br>籤
+          </div>
+          <span class="text-[11px] uppercase tracking-widest text-amber-200 font-bold">OMIKUJI</span>
+        </div>
+      </div>
+
+      <!-- Nút thao tác -->
+      <div class="flex flex-col items-center gap-2 w-full max-w-sm">
+        <button id="draw-omikuji-btn" type="button" onclick="startDrawOmikuji()" class="w-full pixel-btn py-3 px-6 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-bold text-lg md:text-xl uppercase tracking-wider">
+          🎋 LẮC ỐNG XĂM ĐẦU NĂM
+        </button>
+        <p id="tied-count-info" class="text-xs md:text-sm text-amber-300">
+          Quẻ đã buộc hóa giải tại đền: <strong id="tied-count-num">0</strong> quẻ
+        </p>
+      </div>
+    </section>
+
+    <!-- KHU VỰC 2: TỜ QUẺ CHI TIẾT (HIỆN SAU KHI RÚT) -->
+    <section id="fortune-result-stage" class="hidden flex-1 flex flex-col justify-between gap-4">
+      <div id="fortune-paper" class="bg-[#F5F5F4] text-stone-900 border-4 border-stone-900 p-4 md:p-6 shadow-[6px_6px_0px_#DC2626] space-y-4">
+
+        <!-- Header tờ quẻ -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-4 border-red-700 pb-3">
+          <div>
+            <span id="fortune-stick-no" class="text-xs md:text-sm font-bold uppercase bg-stone-900 text-amber-300 px-2.5 py-0.5">
+              XĂM SỐ 01 • 第一番
+            </span>
+            <h2 id="fortune-rank-title" class="font-jp text-3xl md:text-5xl font-bold text-red-700 mt-1">
+              大吉 • ĐẠI CÁT
+            </h2>
+          </div>
+
+          <!-- Thần / Yokai Hộ Mệnh -->
+          <div class="flex items-center gap-2.5 bg-white border-2 border-stone-900 p-2">
+            <div class="w-14 h-14 md:w-16 md:h-16 bg-stone-200 border-2 border-stone-900 flex items-center justify-center overflow-hidden shrink-0">
+              <img id="fortune-guardian-img" src="" alt="Thần Hộ Mệnh" class="img-pixel w-full h-full object-contain">
+            </div>
+            <div class="text-xs md:text-sm">
+              <span class="block uppercase font-bold text-stone-500">Thần Hộ Mệnh</span>
+              <strong id="fortune-guardian-name" class="font-jp text-sm md:text-base text-red-700">Amaterasu</strong>
+              <span id="fortune-guardian-seal" class="block text-[11px] text-sky-800 font-bold">Ấn Mặt Trời</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lời sấm truyền -->
+        <div class="bg-amber-100 border-2 border-amber-600 p-3 text-center">
+          <p id="fortune-poem" class="font-jp text-base md:text-xl font-bold text-stone-900 italic">
+            "Ánh dương rạng rỡ soi đường mới, vạn sự hanh thông tựa gió xuân."
+          </p>
+          <p id="fortune-summary" class="text-xs md:text-base text-stone-700 mt-1.5 leading-snug"></p>
+        </div>
+
+        <!-- 4 Phương diện chi tiết -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs md:text-base">
+          <div class="bg-white border-2 border-stone-800 p-2.5">
+            <strong class="text-red-700 uppercase block">📚 Học Tập &amp; Công Việc (学業)</strong>
+            <span id="fortune-study" class="text-stone-800"></span>
+          </div>
+          <div class="bg-white border-2 border-stone-800 p-2.5">
+            <strong class="text-amber-700 uppercase block">💰 Tài Lộc &amp; May Mắn (金運)</strong>
+            <span id="fortune-wealth" class="text-stone-800"></span>
+          </div>
+          <div class="bg-white border-2 border-stone-800 p-2.5">
+            <strong class="text-rose-700 uppercase block">💖 Tình Duyên &amp; Bạn Bè (恋愛)</strong>
+            <span id="fortune-love" class="text-stone-800"></span>
+          </div>
+          <div class="bg-white border-2 border-stone-800 p-2.5">
+            <strong class="text-emerald-700 uppercase block">🌿 Sức Khỏe &amp; Bình An (健康)</strong>
+            <span id="fortune-health" class="text-stone-800"></span>
+          </div>
+        </div>
+
+        <!-- Lời nhắn của Ame -->
+        <div class="bg-sky-950 text-white border-2 border-sky-500 p-3 text-xs md:text-base leading-snug">
+          <strong class="text-amber-300">Ame 🎀 Giải Quẻ:</strong>
+          <span id="fortune-ame-advice" class="text-sky-100"></span>
+        </div>
+      </div>
+
+      <!-- Thanh nút hành động sau khi xem quẻ -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button id="tie-fortune-btn" type="button" onclick="tieFortuneToRack()" class="pixel-btn py-2.5 px-4 bg-amber-400 hover:bg-amber-300 text-stone-900 font-bold text-sm md:text-base uppercase">
+          🪢 Buộc Quẻ Lên Đền (Hóa Giải)
+        </button>
+        <button type="button" onclick="resetOmikujiStage()" class="pixel-btn py-2.5 px-4 bg-sky-500 hover:bg-sky-400 text-stone-900 font-bold text-sm md:text-base uppercase">
+          🔄 Rút Quẻ Khác
+        </button>
+        <a href="game.html" class="pixel-btn py-2.5 px-4 bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm md:text-base uppercase text-center flex items-center justify-center">
+          ⛩️ Quay Lại Phiêu Lưu
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="data.js?v=12"></script>
+  <script src="sound.js?v=12"></script>
+  <script>
+    const OMIKUJI_FORTUNES = [
+      {
+        stickKanji: '第一番',
+        stickNumber: 'XĂM SỐ 01',
+        rank: '大吉 • ĐẠI CÁT',
+        rankColor: 'text-red-700',
+        isBad: false,
+        guardianId: 'amaterasu',
+        guardianName: 'Amaterasu Ōmikami',
+        guardianPixel: 'assets/pixel/Amaterasu pixel.png',
+        guardianFallback: 'assets/images/amaterasu.jpg',
+        seal: 'Thần Ấn Thái Dương',
+        poem: '“Vầng dương phá tan mây mù, ánh sáng soi rọi vạn dặm đường xuân.”',
+        summary: 'Quẻ Đại Cát rực rỡ nhất đầu năm! Mọi dự định ấp ủ đều gặp quý nhân phù trợ và đạt kết quả vượt mong đợi.',
+        study: 'Tư duy minh mẫn, thi cử và đồ án đạt thành tích cao.',
+        wealth: 'Tài lộc hanh thông, có cơ hội nhận thưởng hoặc lộc bất ngờ.',
+        love: 'Nhân duyên nở rộ, các mối quan hệ xung quanh đều hòa hợp.',
+        health: 'Tràn đầy sinh lực, tinh thần phấn chấn suốt cả năm.',
+        ameAdvice: 'Tuyệt vời quá! Nữ thần Mặt Trời đang chiếu sáng cho bạn đấy, cứ mạnh dạn bắt tay vào mục tiêu lớn nhất nhé!'
+      },
+      {
+        stickKanji: '第七番',
+        stickNumber: 'XĂM SỐ 07',
+        rank: '大吉 • ĐẠI CÁT',
+        rankColor: 'text-red-700',
+        isBad: false,
+        guardianId: 'inari',
+        guardianName: 'Inari Ōkami',
+        guardianPixel: 'assets/pixel/Inari pixel.png',
+        guardianFallback: 'assets/images/inari.jpg',
+        seal: 'Thần Ấn Ngũ Cốc & Hồ Ly',
+        poem: '“Lúa vàng trĩu hạt đầy kho, linh hồ dẫn lối phúc lộc gõ cửa.”',
+        summary: 'Quẻ tượng trưng cho sự sung túc, chăm chỉ gieo hạt ắt gặt hái mùa vàng bội thu.',
+        study: 'Nỗ lực tích lũy kiến thức từ sớm sẽ mang lại trái ngọt.',
+        wealth: 'Vượng tài bậc nhất, chi tiêu hợp lý và tích lũy vững vàng.',
+        love: 'Gặp gỡ những người bạn đồng hành chân thành, đáng tin cậy.',
+        health: 'Ăn ngon ngủ yên, chú ý giữ nhịp sinh hoạt điều độ.',
+        ameAdvice: 'Ngài Inari và đàn cáo trắng đang vẫy đuôi chúc mừng bạn kìa! Năm nay ví tiền và điểm số đều rủng rỉnh lắm đây!'
+      },
+      {
+        stickKanji: '第十二番',
+        stickNumber: 'XĂM SỐ 12',
+        rank: '中吉 • TRUNG CÁT',
+        rankColor: 'text-amber-700',
+        isBad: false,
+        guardianId: 'uzume',
+        guardianName: 'Ame-no-Uzume',
+        guardianPixel: 'assets/pixel/Uzume pixel.png',
+        guardianFallback: 'assets/images/uzume.jpg',
+        seal: 'Thần Ấn Vũ Điệu & Niềm Vui',
+        poem: '“Tiếng trống hội vang rộn rã, nụ cười mở lối phúc lành tới nơi.”',
+        summary: 'Một năm tràn ngập tiếng cười, sự sáng tạo và những trải nghiệm mới mẻ đáng nhớ.',
+        study: 'Phát huy tốt các môn cần sự sáng tạo và làm việc nhóm.',
+        wealth: 'Thu chi cân bằng, có lộc nhỏ từ các hoạt động tập thể.',
+        love: 'Sự cởi mở và hài hước giúp bạn thu hút nhiều thiện cảm.',
+        health: 'Tinh thần lạc quan giúp xua tan mọi mệt mỏi.',
+        ameAdvice: 'Hãy giữ nụ cười rạng rỡ như nữ thần Uzume nhé! Càng vui vẻ, vận may càng tự tìm đến bạn!'
+      },
+      {
+        stickKanji: '第十八番',
+        stickNumber: 'XĂM SỐ 18',
+        rank: '中吉 • TRUNG CÁT',
+        rankColor: 'text-amber-700',
+        isBad: false,
+        guardianId: 'tsukuyomi',
+        guardianName: 'Tsukuyomi-no-Mikoto',
+        guardianPixel: 'assets/pixel/Tsukuyomi pixel.png',
+        guardianFallback: 'assets/images/tsukuyomi.jpg',
+        seal: 'Thần Ấn Nguyệt Quang',
+        poem: '“Trăng thanh soi bóng mặt hồ tĩnh, lặng lẽ mài ngọc ắt tỏa sáng.”',
+        summary: 'Sự điềm tĩnh và chiều sâu suy nghĩ là chìa khóa giúp bạn vượt qua mọi thử thách.',
+        study: 'Rất hợp để nghiên cứu chuyên sâu, lập trình và rèn kỹ năng mới.',
+        wealth: 'Ổn định, tránh quyết định vội vàng theo số đông.',
+        love: 'Tình cảm nhẹ nhàng, sâu sắc, thấu hiểu lẫn nhau.',
+        health: 'Nên ngủ đủ giấc, hạn chế thức quá khuya.',
+        ameAdvice: 'Ánh trăng của ngài Tsukuyomi khuyên bạn cứ bình tĩnh từng bước, chất lượng quan trọng hơn tốc độ!'
+      },
+      {
+        stickKanji: '第二十三番',
+        stickNumber: 'XĂM SỐ 23',
+        rank: '吉 • CÁT',
+        rankColor: 'text-emerald-700',
+        isBad: false,
+        guardianId: 'susanoo',
+        guardianName: 'Susanoo-no-Mikoto',
+        guardianPixel: 'assets/pixel/Susanoo pixel.png',
+        guardianFallback: 'assets/images/susanoo.jpg',
+        seal: 'Thần Ấn Bão Tố & Dũng Khí',
+        poem: '“Gió lớn thổi buồm ra biển rộng, dũng khí kiên cường phá sóng cao.”',
+        summary: 'Năm của sự bứt phá và dũng cảm bước ra khỏi vùng an toàn để chinh phục thử thách.',
+        study: 'Dám thử sức ở các cuộc thi hoặc dự án khó sẽ thu về kinh nghiệm quý.',
+        wealth: 'Có biến động nhẹ ban đầu nhưng về cuối năm rất khởi sắc.',
+        love: 'Thẳng thắn, chân thành sẽ hóa giải được mọi hiểu lầm.',
+        health: 'Tăng cường vận động thể chất để cơ thể luôn dẻo dai.',
+        ameAdvice: 'Ngài Susanoo bảo rằng chỉ cần bạn không lùi bước, mọi cơn bão đều sẽ trở thành gió thuận buồm!'
+      },
+      {
+        stickKanji: '第二十九番',
+        stickNumber: 'XĂM SỐ 29',
+        rank: '小吉 • TIỂU CÁT',
+        rankColor: 'text-sky-700',
+        isBad: false,
+        guardianId: 'kodama',
+        guardianName: 'Kodama (Mộc Linh)',
+        guardianPixel: 'assets/pixel/Kodama pixel.png',
+        guardianFallback: 'assets/images/kodama.jpg',
+        seal: 'Linh Khí Rừng Xanh',
+        poem: '“Mầm xanh lặng lẽ vươn chồi biếc, tích tiểu thành đại rợp bóng cây.”',
+        summary: 'Bình an, nhẹ nhàng và vững chắc. Những niềm vui nhỏ mỗi ngày tạo nên một năm trọn vẹn.',
+        study: 'Tiến bộ đều đặn, ôn tập chắc kiến thức nền tảng.',
+        wealth: 'Đủ đầy, không lo thiếu hụt nếu biết tiết kiệm.',
+        love: 'Êm đềm, có tin vui từ người thân hoặc bạn cũ.',
+        health: 'Rất tốt, gần gũi thiên nhiên giúp hồi phục năng lượng nhanh.',
+        ameAdvice: 'Các bé Kodama đang gõ nhịp chúc phúc cho bạn đó! Cứ kiên trì từng chút một là thắng lợi!'
+      },
+      {
+        stickKanji: '第三十六番',
+        stickNumber: 'XĂM SỐ 36',
+        rank: '末吉 • MẠT CÁT',
+        rankColor: 'text-purple-700',
+        isBad: false,
+        guardianId: 'kitsune',
+        guardianName: 'Kitsune (Cáo Chín Đuôi)',
+        guardianPixel: 'assets/pixel/kitsune pixel.png',
+        guardianFallback: 'assets/images/kitsune.jpg',
+        seal: 'Hồ Hỏa Linh Ấn',
+        poem: '“Đầu xuân sương sớm còn vương lối, giữa hạ nắng lên rực sắc hoa.”',
+        summary: 'Vận may nở muộn: nửa đầu năm cần kiên nhẫn chuẩn bị, nửa cuối năm bùng nổ rực rỡ.',
+        study: 'Đừng nản nếu khởi đầu hơi chậm, kết quả cuối kỳ sẽ rất khả quan.',
+        wealth: 'Nên giữ tiền cẩn thận đầu năm, cơ hội tốt đến vào nửa sau.',
+        love: 'Cần thêm thời gian để tìm hiểu và gắn kết.',
+        health: 'Chú ý giữ ấm khi giao mùa.',
+        ameAdvice: 'Quẻ Mạt Cát báo hiệu vận may đang tích tụ dần đấy! Càng về cuối năm bạn càng tỏa sáng!'
+      },
+      {
+        stickKanji: '第四十四番',
+        stickNumber: 'XĂM SỐ 44',
+        rank: '小凶 • TIỂU HUNG',
+        rankColor: 'text-stone-700',
+        isBad: true,
+        guardianId: 'tengu',
+        guardianName: 'Karasu Tengu',
+        guardianPixel: 'assets/pixel/Tengu pixel.png',
+        guardianFallback: 'assets/images/tengu.jpg',
+        seal: 'Quạt Lông Cảnh Tỉnh',
+        poem: '“Mây giông thoáng qua đỉnh núi vắng, cẩn trọng từng bước ắt bình an.”',
+        summary: 'Lời nhắc nhở nhẹ nhàng đầu năm: làm việc gì cũng nên kiểm tra kỹ lưỡng, tránh chủ quan vội vàng.',
+        study: 'Đọc kỹ đề bài và sao lưu dữ liệu thường xuyên để tránh sai sót.',
+        wealth: 'Hạn chế mua sắm bốc đồng, đề phòng thất lạc đồ cá nhân.',
+        love: 'Giữ bình tĩnh trong giao tiếp, lắng nghe nhiều hơn.',
+        health: 'Tránh làm việc quá sức, dành thời gian nghỉ ngơi.',
+        ameAdvice: 'Đừng lo lắng nhé! Theo phong tục Nhật Bản, hãy bấm nút "Buộc Quẻ Lên Đền" bên dưới để gửi lại vận xui cho thần linh hóa giải rồi rút quẻ mới nha!'
+      }
+    ];
+
+    let isDrawing = false;
+    let currentFortune = null;
+    const TIED_STORAGE_KEY = 'shinto_omikuji_tied_count';
+
+    function drawMiniAme() {
+      const canvas = document.getElementById('omikuji-ame-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 64, 64);
+      if (typeof drawAmeSprite === 'function') {
+        drawAmeSprite(ctx, 0, 0, 4);
+      } else {
+        // Fallback pixel chibi Ame nếu chưa tải game.js
+        ctx.fillStyle = '#38BDF8';
+        ctx.fillRect(16, 12, 32, 24);
+        ctx.fillStyle = '#FDE68A';
+        ctx.fillRect(20, 20, 24, 18);
+        ctx.fillStyle = '#F43F5E';
+        ctx.fillRect(14, 10, 10, 8);
+        ctx.fillRect(40, 10, 10, 8);
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(24, 26, 4, 4);
+        ctx.fillRect(36, 26, 4, 4);
+        ctx.fillStyle = '#EC4899';
+        ctx.fillRect(18, 38, 28, 18);
+      }
+    }
+
+    function updateTiedCounterUI() {
+      const count = parseInt(localStorage.getItem(TIED_STORAGE_KEY) || '0', 10);
+      document.getElementById('tied-count-num').textContent = count;
+    }
+
+    function startDrawOmikuji() {
+      if (isDrawing) return;
+      isDrawing = true;
+
+      const btn = document.getElementById('draw-omikuji-btn');
+      const box = document.getElementById('omikuji-cylinder');
+      const stick = document.getElementById('omikuji-stick');
+      const speech = document.getElementById('ame-shrine-speech');
+
+      btn.disabled = true;
+      btn.textContent = '⏳ ĐANG LẮC ỐNG XĂM...';
+      stick.classList.add('hidden');
+      stick.classList.remove('animate-stick-pop');
+      box.classList.add('animate-shake-box');
+      speech.textContent = '"Lắc đều tay nào... Linh khí Ngũ Thần đang hội tụ vào ống xăm!"';
+
+      window.ShintoAudio?.playSfx('ui_select');
+
+      setTimeout(() => {
+        box.classList.remove('animate-shake-box');
+        const picked = OMIKUJI_FORTUNES[Math.floor(Math.random() * OMIKUJI_FORTUNES.length)];
+        currentFortune = picked;
+
+        stick.textContent = picked.stickKanji;
+        stick.classList.remove('hidden');
+        stick.classList.add('animate-stick-pop');
+        window.ShintoAudio?.playSfx(picked.isBad ? 'ui_error' : 'resonance_chime');
+
+        setTimeout(() => {
+          renderFortuneResult(picked);
+          isDrawing = false;
+          btn.disabled = false;
+          btn.textContent = '🎋 LẮC ỐNG XĂM ĐẦU NĂM';
+        }, 700);
+      }, 1150);
+    }
+
+    function renderFortuneResult(f) {
+      document.getElementById('shrine-draw-stage').classList.add('hidden');
+      document.getElementById('fortune-result-stage').classList.remove('hidden');
+
+      document.getElementById('fortune-stick-no').textContent = `${f.stickNumber} • ${f.stickKanji}`;
+      const rankEl = document.getElementById('fortune-rank-title');
+      rankEl.textContent = f.rank;
+      rankEl.className = `font-jp text-3xl md:text-5xl font-bold mt-1 ${f.rankColor}`;
+
+      // Tra cứu dữ liệu từ data.js nếu có để khớp đường dẫn ảnh thực tế
+      const pool = typeof shintoEntities !== 'undefined' ? shintoEntities : [];
+      const dbEntity = pool.find(e => e.id === f.guardianId);
+      const pixelSrc = dbEntity?.battleSprite || f.guardianPixel;
+      const artSrc = dbEntity?.image || f.guardianFallback;
+
+      const imgEl = document.getElementById('fortune-guardian-img');
+      imgEl.onerror = function () {
+        this.onerror = null;
+        this.src = encodeURI(artSrc);
+      };
+      imgEl.src = encodeURI(pixelSrc);
+
+      document.getElementById('fortune-guardian-name').textContent = dbEntity?.name || f.guardianName;
+      document.getElementById('fortune-guardian-seal').textContent = f.seal;
+      document.getElementById('fortune-poem').textContent = f.poem;
+      document.getElementById('fortune-summary').textContent = f.summary;
+      document.getElementById('fortune-study').textContent = f.study;
+      document.getElementById('fortune-wealth').textContent = f.wealth;
+      document.getElementById('fortune-love').textContent = f.love;
+      document.getElementById('fortune-health').textContent = f.health;
+      document.getElementById('fortune-ame-advice').textContent = f.ameAdvice;
+
+      const tieBtn = document.getElementById('tie-fortune-btn');
+      tieBtn.disabled = false;
+      tieBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      tieBtn.textContent = f.isBad
+        ? '🪢 Buộc Quẻ Lên Đền (Hóa Giải Vận Xui)'
+        : '🪢 Buộc Quẻ Lên Đền (Lưu Duyên Lành)';
+    }
+
+    function tieFortuneToRack() {
+      const count = parseInt(localStorage.getItem(TIED_STORAGE_KEY) || '0', 10) + 1;
+      localStorage.setItem(TIED_STORAGE_KEY, String(count));
+      updateTiedCounterUI();
+      window.ShintoAudio?.playSfx('seal_equip');
+
+      const tieBtn = document.getElementById('tie-fortune-btn');
+      tieBtn.disabled = true;
+      tieBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      tieBtn.textContent = '✅ Đã Buộc Lên Giá Gỗ Thần Đền!';
+
+      document.getElementById('fortune-ame-advice').textContent =
+        'Lá quẻ đã được buộc ngay ngắn lên giá gỗ của đền! Mọi điều chưa may mắn đã được thần linh hóa giải, bạn có thể rút quẻ mới bất cứ lúc nào!';
+    }
+
+    function resetOmikujiStage() {
+      window.ShintoAudio?.playSfx('ui_back');
+      document.getElementById('fortune-result-stage').classList.add('hidden');
+      document.getElementById('shrine-draw-stage').classList.remove('hidden');
+      document.getElementById('omikuji-stick').classList.add('hidden');
+      document.getElementById('ame-shrine-speech').textContent =
+        '"Sẵn sàng cho lượt cầu quẻ tiếp theo! Hãy chạm vào ống xăm gỗ nhé!"';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      drawMiniAme();
+      updateTiedCounterUI();
+    });
+  </script>
+</body>
+</html>
