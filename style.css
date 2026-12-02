@@ -152,3 +152,52 @@ img[src*="assets/images/"] {
   image-rendering: auto;
   object-fit: contain;
 }
+/* === TĂNG KÍCH THƯỚC & ĐỘ RÕ NÉT CHỮ TOÀN TRANG === */
+
+/* 1. Phóng to gốc rem (tự động tăng cỡ toàn bộ class text-* của Tailwind) */
+html {
+  font-size: 18px; /* Mặc định trình duyệt là 16px -> tăng ~12.5% trên điện thoại */
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 19.5px; /* Tăng ~22% trên màn hình máy tính / tablet */
+  }
+}
+
+/* Giữ tỷ lệ vừa vặn khi xoay ngang điện thoại để không tràn khung trận đấu 100dvh */
+@media (max-width: 1024px) and (orientation: landscape) {
+  html {
+    font-size: 16.5px;
+  }
+}
+
+/* 2. Giãn dòng và khoảng cách chữ để dấu tiếng Việt (ệ, ư, ắ, ỗ...) không bị dính */
+body {
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-jp {
+  letter-spacing: 0.03em;
+  line-height: 1.45;
+}
+
+/* 3. Nâng cỡ tối thiểu cho các nhãn siêu nhỏ (HP, chỉ số, mô tả phụ) */
+.text-xs {
+  font-size: 0.85rem !important;
+  line-height: 1.4 !important;
+}
+
+.text-\[11px\] {
+  font-size: 0.8rem !important;
+  line-height: 1.35 !important;
+}
+
+/* 4. Làm rõ hộp thoại cốt truyện & nhật ký chiến đấu */
+#dialogue-text,
+#battle-log {
+  line-height: 1.55;
+  letter-spacing: 0.025em;
+}

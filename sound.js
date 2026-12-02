@@ -57,8 +57,8 @@
   let pendingBgmKey = 'exploration';
   let isUnlocked = false;
   let isMuted = localStorage.getItem(MUTE_KEY) === 'true';
-  let bgmVolume = 0.36;
-  let sfxVolume = 0.72;
+  let bgmVolume = 0.18;
+  let sfxVolume = 0.36;
   let stepToggle = 0;
   let lastExplicitSfxAt = 0;
   const lowHpWarnedIds = new Set();

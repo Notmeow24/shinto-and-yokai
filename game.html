@@ -102,22 +102,31 @@
       <!-- 1. MÀN HÌNH BẢN ĐỒ (EXPLORE MODE) -->
       <canvas id="game-canvas" width="480" height="352" class="img-pixel w-full h-full block cursor-pointer"></canvas>
 
-      <!-- BÀN PHÍM ẢO CỠ LỚN CHO ĐIỆN THOẠI -->
-      <div id="mobile-controls" class="lg:hidden absolute bottom-4 left-4 right-4 max-lg:landscape:bottom-2.5 max-lg:landscape:left-3 max-lg:landscape:right-3 z-20 flex items-end justify-between pointer-events-none">
-        <div style="touch-action: none;" class="grid grid-cols-3 gap-1.5 max-lg:landscape:gap-1 w-36 max-lg:landscape:w-32 text-center font-bold pointer-events-auto">
-          <div></div>
-          <button type="button" data-dpad data-dx="0" data-dy="-1" class="pixel-btn w-12 h-12 max-lg:landscape:w-10 max-lg:landscape:h-10 bg-stone-100/90 active:bg-amber-300 active:scale-95 text-stone-900 text-lg flex items-center justify-center">▲</button>
-          <div></div>
-          <button type="button" data-dpad data-dx="-1" data-dy="0" class="pixel-btn w-12 h-12 max-lg:landscape:w-10 max-lg:landscape:h-10 bg-stone-100/90 active:bg-amber-300 active:scale-95 text-stone-900 text-lg flex items-center justify-center">◄</button>
-          <div class="w-12 h-12 max-lg:landscape:w-10 max-lg:landscape:h-10 bg-stone-900/60 border-2 border-stone-500 rounded-sm"></div>
-          <button type="button" data-dpad data-dx="1" data-dy="0" class="pixel-btn w-12 h-12 max-lg:landscape:w-10 max-lg:landscape:h-10 bg-stone-100/90 active:bg-amber-300 active:scale-95 text-stone-900 text-lg flex items-center justify-center">►</button>
-          <div></div>
-          <button type="button" data-dpad data-dx="0" data-dy="1" class="pixel-btn w-12 h-12 max-lg:landscape:w-10 max-lg:landscape:h-10 bg-stone-100/90 active:bg-amber-300 active:scale-95 text-stone-900 text-lg flex items-center justify-center">▼</button>
-          <div></div>
-        </div>
-        <button type="button" id="mobile-btn-a" style="touch-action: none;" class="pointer-events-auto pixel-btn w-16 h-16 max-lg:landscape:w-14 max-lg:landscape:h-14 rounded-full bg-rose-500/95 active:bg-rose-400 active:scale-95 text-white font-bold text-2xl shadow-[3px_3px_0px_#000] flex items-center justify-center">A</button>
-      </div>
+      <!-- BÀN PHÍM ẢO JOYSTICK & NÚT A HITBOX RỘNG CHO ĐIỆN THOẠI -->
+      <div id="mobile-controls" class="lg:hidden absolute bottom-2 left-2 right-2 max-lg:landscape:bottom-1.5 max-lg:landscape:left-2 max-lg:landscape:right-2 z-20 flex items-end justify-between pointer-events-none">
+        
+        <!-- Vùng chạm Joystick (144x144px) -->
+        <div id="mobile-joystick-zone" style="touch-action: none;" class="pointer-events-auto relative w-36 h-36 max-lg:landscape:w-32 max-lg:landscape:h-32 flex items-center justify-center select-none">
+          <!-- Đế vòng tròn Joystick -->
+          <div id="mobile-joystick-base" class="relative w-28 h-28 max-lg:landscape:w-24 max-lg:landscape:h-24 rounded-full bg-stone-900/75 border-4 border-stone-300/85 shadow-[4px_4px_0px_#000] flex items-center justify-center">
+            <span data-joy-dir="ArrowUp" class="absolute top-1.5 text-xs text-stone-400 font-bold transition-colors">▲</span>
+            <span data-joy-dir="ArrowDown" class="absolute bottom-1.5 text-xs text-stone-400 font-bold transition-colors">▼</span>
+            <span data-joy-dir="ArrowLeft" class="absolute left-2 text-xs text-stone-400 font-bold transition-colors">◄</span>
+            <span data-joy-dir="ArrowRight" class="absolute right-2 text-xs text-stone-400 font-bold transition-colors">►</span>
 
+            <!-- Núm cần gạt di chuyển theo ngón tay -->
+            <div id="mobile-joystick-knob" class="w-12 h-12 max-lg:landscape:w-10 max-lg:landscape:h-10 rounded-full bg-amber-300 border-4 border-stone-900 shadow-[2px_2px_0px_#000] pointer-events-none transition-transform duration-75"></div>
+          </div>
+        </div>
+
+        <!-- Nút A với vùng chạm mở rộng (112x112px phủ sát góc phải dưới) -->
+        <button type="button" id="mobile-btn-a" style="touch-action: none;" aria-label="Tương tác" class="group pointer-events-auto w-28 h-28 max-lg:landscape:w-24 max-lg:landscape:h-24 p-2.5 flex items-center justify-center bg-transparent border-0 cursor-pointer select-none">
+          <span class="pointer-events-none pixel-btn w-[76px] h-[76px] max-lg:landscape:w-16 max-lg:landscape:h-16 rounded-full bg-rose-500/95 group-active:bg-rose-400 group-active:scale-95 text-white font-bold text-2xl shadow-[3px_3px_0px_#000] flex items-center justify-center">
+            A
+          </span>
+        </button>
+
+      </div>
       <!-- Hiệu ứng chớp chuyển cảnh -->
       <div id="warp-flash" class="hidden absolute inset-0 z-20 bg-white pointer-events-none"></div>
 
@@ -506,14 +515,14 @@
       </div>
 
       <!-- 7. MODAL SẢNH CHỜ PVP ONLINE 2V2 -->
-      <div id="pvp-lobby-modal" class="hidden absolute inset-0 z-40 bg-[#18181B]/98 p-3 md:p-6 max-lg:landscape:p-2 flex flex-col justify-between text-white overflow-y-auto">
-        <div class="flex items-center justify-between border-b-2 border-amber-400 pb-2 max-lg:landscape:pb-1">
+      <div id="pvp-lobby-modal" class="hidden absolute inset-0 z-40 bg-[#18181B]/98 p-3 md:p-6 max-lg:landscape:p-2 flex flex-col text-white overflow-hidden">
+        <div class="shrink-0 flex items-center justify-between border-b-2 border-amber-400 pb-2 max-lg:landscape:pb-1">
           <h3 class="font-jp text-lg md:text-2xl max-lg:landscape:text-base font-bold text-amber-300">⚔️ ĐẤU TRƯỜNG LINH GIỚI 2V2 (ONLINE)</h3>
           <button type="button" onclick="closePvpLobby()" class="bg-red-600 hover:bg-red-500 px-3 py-1 max-lg:landscape:py-0.5 font-bold border-2 border-white text-sm">✕ Thoát</button>
         </div>
 
         <!-- BƯỚC 1: TẠO HOẶC VÀO PHÒNG -->
-        <div id="pvp-step-connect" class="my-auto max-w-md w-full mx-auto bg-stone-900 border-4 border-amber-300 p-4 md:p-5 max-lg:landscape:p-3 space-y-4 max-lg:landscape:space-y-2.5">
+        <div id="pvp-step-connect" class="my-auto max-w-md w-full mx-auto max-h-full overflow-y-auto bg-stone-900 border-4 border-amber-300 p-4 md:p-5 max-lg:landscape:p-3 space-y-4 max-lg:landscape:space-y-2.5">
           <div>
             <label class="block text-xs md:text-sm font-bold uppercase text-amber-300 mb-1">Tên Người Chơi</label>
             <input id="pvp-player-name" type="text" maxlength="16" placeholder="Nhập tên của bạn..." class="w-full px-3 py-2 max-lg:landscape:py-1.5 bg-stone-950 border-2 border-stone-600 text-white text-base focus:border-amber-300 outline-none">
@@ -537,8 +546,8 @@
         </div>
 
         <!-- BƯỚC 2: CHỌN 2 THẦN ẤN + 1 YOKAI & SẴN SÀNG -->
-        <div id="pvp-step-setup" class="hidden flex-1 flex flex-col justify-between gap-3 max-lg:landscape:gap-2 my-2 max-lg:landscape:my-1 min-h-0 overflow-y-auto">
-          <div class="bg-stone-900 border-2 border-sky-400 p-2.5 max-lg:landscape:p-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div id="pvp-step-setup" class="hidden flex-1 min-h-0 flex flex-col gap-3 max-lg:landscape:gap-2 pt-2 max-lg:landscape:pt-1 pb-4 overflow-y-auto">
+          <div class="shrink-0 bg-stone-900 border-2 border-sky-400 p-2.5 max-lg:landscape:p-1.5 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-xs uppercase text-stone-400">Mã Phòng:</span>
               <strong id="pvp-room-code-display" class="text-lg md:text-xl text-amber-300 tracking-widest">------</strong>
@@ -547,7 +556,7 @@
             <p id="pvp-players-status" class="text-xs md:text-sm text-sky-200 font-bold">Đang chờ...</p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-lg:landscape:gap-2 flex-1 min-h-0">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-lg:landscape:gap-2 md:flex-1 md:min-h-0">
             <!-- Cột trái: Chọn 2 Thần Ấn cho Ame -->
             <div class="bg-stone-900 border-2 border-stone-600 p-3 max-lg:landscape:p-2 flex flex-col justify-between gap-2">
               <div>
@@ -570,13 +579,11 @@
             </div>
           </div>
 
-          <button id="pvp-ready-btn" type="button" onclick="togglePvpReady()" class="w-full py-3 max-lg:landscape:py-2 bg-emerald-500 hover:bg-emerald-400 text-stone-900 font-bold uppercase border-2 border-white text-base md:text-lg">
+          <button id="pvp-ready-btn" type="button" onclick="togglePvpReady()" class="w-full shrink-0 mt-auto py-3 max-lg:landscape:py-2 bg-emerald-500 hover:bg-emerald-400 text-stone-900 font-bold uppercase border-2 border-white text-base md:text-lg">
             ✅ XÁC NHẬN ĐỘI HÌNH & SẴN SÀNG
           </button>
         </div>
       </div>
-
-    </div>
   </main>
 
   <!-- FIREBASE SDK (BẮT BUỘC CHO PVP REALTIME DATABASE) -->
@@ -602,6 +609,136 @@
         }
       }
     }
+  </script>
+
+  <script>
+    (function initMobileVirtualJoystick() {
+      const zone = document.getElementById('mobile-joystick-zone');
+      const knob = document.getElementById('mobile-joystick-knob');
+      if (!zone || !knob) return;
+
+      let activePointerId = null;
+      let currentKey = null;
+      let holdTimer = null;
+
+      const DEADZONE = 14;   // Ngưỡng chống rung tay (px)
+      const MAX_RADIUS = 34; // Bán kính kéo tối đa của núm cần gạt (px)
+
+      function isBlockingOverlayOpen() {
+        const blockers = ['title-screen', 'battle-screen', 'dialogue-box', 'party-modal', 'bag-modal', 'phone-modal', 'yokaidex-modal', 'pvp-lobby-modal', 'god-trivia-modal'];
+        return blockers.some(id => {
+          const el = document.getElementById(id);
+          return el && !el.classList.contains('hidden');
+        });
+      }
+
+      function emitKey(type, key, repeat = false) {
+        if (!key) return;
+        window.dispatchEvent(new KeyboardEvent(type, {
+          key,
+          code: key,
+          repeat,
+          bubbles: true,
+          cancelable: true
+        }));
+      }
+
+      function highlightDirection(key) {
+        zone.querySelectorAll('[data-joy-dir]').forEach(el => {
+          const active = el.getAttribute('data-joy-dir') === key;
+          el.classList.toggle('text-amber-300', active);
+          el.classList.toggle('scale-125', active);
+          el.classList.toggle('text-stone-400', !active);
+        });
+      }
+
+      function setDirection(nextKey) {
+        if (nextKey === currentKey) return;
+
+        if (currentKey) {
+          emitKey('keyup', currentKey, false);
+          clearInterval(holdTimer);
+          holdTimer = null;
+        }
+
+        currentKey = nextKey;
+        highlightDirection(currentKey);
+
+        if (currentKey) {
+          emitKey('keydown', currentKey, false);
+          holdTimer = setInterval(() => {
+            if (isBlockingOverlayOpen()) {
+              resetJoystick();
+              return;
+            }
+            emitKey('keydown', currentKey, true);
+          }, 135);
+        }
+      }
+
+      function updateStick(clientX, clientY) {
+        const rect = zone.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+
+        const rawDx = clientX - centerX;
+        const rawDy = clientY - centerY;
+        const dist = Math.hypot(rawDx, rawDy);
+
+        // Giới hạn núm cần gạt nằm gọn trong vòng đế
+        const clampedDist = Math.min(dist, MAX_RADIUS);
+        const angle = Math.atan2(rawDy, rawDx);
+        const offsetX = dist > 0 ? Math.cos(angle) * clampedDist : 0;
+        const offsetY = dist > 0 ? Math.sin(angle) * clampedDist : 0;
+
+        knob.style.transition = 'none';
+        knob.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+
+        if (dist < DEADZONE || isBlockingOverlayOpen()) {
+          setDirection(null);
+          return;
+        }
+
+        // Khóa 4 hướng chính theo trục nghiêng mạnh hơn
+        if (Math.abs(rawDx) > Math.abs(rawDy)) {
+          setDirection(rawDx > 0 ? 'ArrowRight' : 'ArrowLeft');
+        } else {
+          setDirection(rawDy > 0 ? 'ArrowDown' : 'ArrowUp');
+        }
+      }
+
+      function resetJoystick() {
+        activePointerId = null;
+        setDirection(null);
+        knob.style.transition = 'transform 0.12s ease-out';
+        knob.style.transform = 'translate(0px, 0px)';
+      }
+
+      zone.addEventListener('pointerdown', (e) => {
+        if (activePointerId !== null) return;
+        activePointerId = e.pointerId;
+        try { zone.setPointerCapture(e.pointerId); } catch (_) {}
+        updateStick(e.clientX, e.clientY);
+      });
+
+      zone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== activePointerId) return;
+        updateStick(e.clientX, e.clientY);
+      });
+
+      zone.addEventListener('pointerup', (e) => {
+        if (e.pointerId === activePointerId) resetJoystick();
+      });
+
+      zone.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === activePointerId) resetJoystick();
+      });
+
+      window.addEventListener('blur', resetJoystick);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) resetJoystick();
+      });
+    })();
   </script>
 </body>
 </html>
